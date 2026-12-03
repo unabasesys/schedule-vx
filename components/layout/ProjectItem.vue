@@ -178,8 +178,11 @@ const calendarSpan = computed(() => {
   font-size: .79rem; font-weight: 700; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;
 }
+/* Cliente · agencia: lo segundo que se busca en la lista, después del nombre. Iba en
+   .64rem gris y costaba encontrarlo (un calendario se identifica más por su marca que
+   por su nombre, p. ej. "Production 2027" de Wendy's). Más grande y en color de texto. */
 .proj-sub {
-  font-size: .64rem; color: var(--muted);
+  font-size: .72rem; font-weight: 600; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
 }
 .proj-crew {
