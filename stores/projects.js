@@ -1483,6 +1483,7 @@ export const useProjectsStore = defineStore('projects', {
         id: localId,
         uid: localId,
         client:       data.client       || '',
+        clientLogo:   data.clientLogo   || '',
         agency:       data.agency       || '',
         name:         data.name         || '',
         director:     data.director     || '',

@@ -6,7 +6,22 @@
       <div class="modal-grid">
         <div class="field">
           <label>{{ lang === 'en' ? 'Client' : 'Cliente' }}</label>
-          <input ref="clientInputRef" type="text" v-model="form.client" placeholder="Coca-Cola" />
+          <div class="pm-client-row">
+            <input ref="clientInputRef" type="text" v-model="form.client" placeholder="Coca-Cola" />
+            <!-- Logo de la marca, opcional: ayuda a reconocer el calendario en la lista. -->
+            <label class="pm-logo" :title="form.clientLogo
+              ? (lang === 'en' ? 'Change client logo' : 'Cambiar logo del cliente')
+              : (lang === 'en' ? 'Add client logo (optional)' : 'Agregar logo del cliente (opcional)')">
+              <img v-if="form.clientLogo" :src="form.clientLogo" alt="" />
+              <span v-else class="pm-logo-plus">{{ lang === 'en' ? 'Logo' : 'Logo' }}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden @change="onClientLogo" />
+            </label>
+            <button
+              v-if="form.clientLogo" type="button" class="pm-logo-clear"
+              :title="lang === 'en' ? 'Remove logo' : 'Quitar logo'"
+              @click="form.clientLogo = ''"
+            >✕</button>
+          </div>
         </div>
         <div class="field">
           <label>{{ lang === 'en' ? 'Agency' : 'Agencia' }}</label>
@@ -176,6 +191,7 @@ const editingProject = computed(() =>
 const form = reactive({
   client:       editingProject.value?.client       || '',
   agency:       editingProject.value?.agency       || '',
+  clientLogo:   editingProject.value?.clientLogo   || '',
   name:         editingProject.value?.name         || '',
   director:     editingProject.value?.director     || '',
   photographer: editingProject.value?.photographer || '',
@@ -259,6 +275,21 @@ function clearCity() {
   citySearch.value   = ''
 }
 
+// El logo se achica a 128 px antes de guardarlo: viaja dentro del calendario.
+async function onClientLogo(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''   // permite volver a elegir el mismo archivo
+  if (!file) return
+  try {
+    form.clientLogo = await imageFileToSmallDataUrl(file, 128)
+  } catch {
+    await useDialog().alert({
+      title: lang.value === 'en' ? 'Could not read the image' : 'No se pudo leer la imagen',
+      body:  lang.value === 'en' ? 'Try a PNG, JPG or WebP file.' : 'Prueba con un archivo PNG, JPG o WebP.',
+    })
+  }
+}
+
 function hideSuggestions() {
   setTimeout(() => { citySuggestions.value = [] }, 180)
 }
@@ -281,7 +312,7 @@ async function save() {
       ]}
     })() : {}
     projectsStore.updateProject(props.editingId, {
-      client: form.client, agency: form.agency, name: form.name,
+      client: form.client, agency: form.agency, name: form.name, clientLogo: form.clientLogo,
       director: form.director, photographer: form.photographer, ep: form.ep, agencyProducer: form.agencyProducer,
       status: form.status, color: form.color,
       ...cityUpdate,
@@ -319,6 +350,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style scoped>
+.pm-client-row { display: flex; align-items: center; gap: 6px; }
+.pm-client-row input[type="text"] { flex: 1; min-width: 0; }
+.pm-logo {
+  width: 34px; height: 34px; flex: none; display: grid; place-items: center; cursor: pointer;
+  border: 1.5px dashed var(--border); border-radius: 7px; overflow: hidden; background: var(--surface-2);
+}
+.pm-logo:hover { border-color: var(--accent); }
+.pm-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.pm-logo-plus { font-size: .56rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+.pm-logo-clear {
+  background: none; border: none; cursor: pointer; color: var(--muted); font-size: .8rem; padding: 0 2px;
+}
+.pm-logo-clear:hover { color: var(--danger); }
 .pm-loc-selected {
   display: flex; align-items: center; gap: 7px; padding: 5px 10px;
   background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: 7px;

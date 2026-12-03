@@ -8,7 +8,9 @@
     <div class="proj-info">
       <div class="proj-name">{{ project.name || project.client || '—' }}</div>
       <div class="proj-sub">
-        {{ [project.client, project.agency].filter(Boolean).join(' · ') }}
+        <!-- Logo de la marca, si el calendario tiene uno (opcional). -->
+        <img v-if="project.clientLogo" :src="project.clientLogo" alt="" class="proj-logo" />
+        <span class="proj-sub-text">{{ [project.client, project.agency].filter(Boolean).join(' · ') }}</span>
       </div>
       <div class="proj-crew" v-if="project.director || project.photographer">
         {{ [project.director, project.photographer].filter(Boolean).join(' / ') }}
@@ -178,9 +180,17 @@ const calendarSpan = computed(() => {
   font-size: .79rem; font-weight: 700; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;
 }
+/* Cliente · agencia (y el logo de la marca, si tiene): lo segundo que se busca en la
+   lista, después del nombre. Iba en .64rem gris y costaba ubicar un calendario por su
+   marca (p. ej. "Production 2027" de Wendy's). Más grande y en color de texto. */
 .proj-sub {
-  font-size: .64rem; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: .72rem; font-weight: 600; color: var(--text); margin-top: 1px;
+}
+.proj-sub-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proj-logo {
+  width: 18px; height: 18px; flex: none; object-fit: contain;
+  border-radius: 4px; background: #fff; border: 1px solid var(--border);
 }
 .proj-crew {
   font-size: .61rem; color: var(--dim);

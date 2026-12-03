@@ -39,6 +39,33 @@ export function subtractDays(dateStr, n, dayType = 'calendar', holidayDates = nu
 }
 
 /**
+ * Achica una imagen (File) a `max` px por lado y la devuelve como data URL WebP (PNG si
+ * el navegador no codifica WebP). Para logos chicos que viajan dentro del documento.
+ */
+export function imageFileToSmallDataUrl(file, max = 128) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('read'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('decode'))
+      img.onload = () => {
+        const scale  = Math.min(1, max / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width  = Math.max(1, Math.round(img.width  * scale))
+        canvas.height = Math.max(1, Math.round(img.height * scale))
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        let url = canvas.toDataURL('image/webp', 0.9)
+        if (!url.startsWith('data:image/webp')) url = canvas.toDataURL('image/png')
+        resolve(url)
+      }
+      img.src = reader.result
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
  * Fin de un evento: LA regla, la misma en calendario, PDF, Eventos, el modal, las
  * dependencias y el Daily. Hasta nov-2026 cada vista tenía la suya (unas sin feriados,
  * otras contando siempre el día de inicio) y el mismo evento terminaba en fechas
