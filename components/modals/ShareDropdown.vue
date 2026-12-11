@@ -38,6 +38,24 @@
           </div>
         </div>
 
+        <!-- Range: the whole calendar or only from today on. Past events are left out
+             of the PDF, not deleted. -->
+        <div class="field-row">
+          <label class="field-label">{{ lang === 'en' ? 'Range' : 'Rango' }}</label>
+          <div class="seg">
+            <button
+              :class="['seg-btn', calRange === 'all' && 'active']"
+              :title="lang === 'en' ? 'Prints every event' : 'Imprime todos los eventos'"
+              @click="calRange = 'all'"
+            >{{ lang === 'en' ? 'All' : 'Todo' }}</button>
+            <button
+              :class="['seg-btn', calRange === 'today' && 'active']"
+              :title="lang === 'en' ? 'Leaves out events that already ended (they are not deleted)' : 'Deja fuera los eventos que ya terminaron (no se borran)'"
+              @click="calRange = 'today'"
+            >{{ lang === 'en' ? 'From today' : 'Desde hoy' }}</button>
+          </div>
+        </div>
+
         <!-- Borrador — always visible, no version bump -->
         <button class="share-action-btn" @click="downloadDraft">
           <div class="share-action-main">
@@ -165,13 +183,15 @@ const dailyFrom    = ref('')
 const dailyTo      = ref('')
 const dailyType    = ref('client')
 const calType      = ref('client')   // 'client' | 'internal' — controls the calendar PDF
+const calRange     = ref('all')      // 'all' | 'today' — the calendar PDF from today on
+const rangeQuery   = () => (calRange.value === 'today' ? `&from=${isoToday()}` : '')
 
 const hasDailyEvents = computed(() =>
   (props.project?.dailySchedule || []).some(i => i.date)
 )
 
 watch(open, (val) => {
-  if (val) calType.value = 'client'
+  if (val) { calType.value = 'client'; calRange.value = 'all' }
   if (val && hasDailyEvents.value) {
     const dates = (props.project?.dailySchedule || []).map(i => i.date).filter(Boolean).sort()
     dailyFrom.value = dates[0]
@@ -205,7 +225,7 @@ async function openPrintTab(url) {
 }
 
 function downloadDraft() {
-  openPrintTab(`/print/${props.project.id}?draft=1&type=${calType.value}`)
+  openPrintTab(`/print/${props.project.id}?draft=1&type=${calType.value}${rangeQuery()}`)
 }
 
 
@@ -213,7 +233,7 @@ function downloadNewVersion() {
   if (props.project.hasChanges) {
     projectsStore.bumpVersion(props.project.id)
   }
-  openPrintTab(`/print/${props.project.id}?draft=0&type=${calType.value}`)
+  openPrintTab(`/print/${props.project.id}?draft=0&type=${calType.value}${rangeQuery()}`)
 }
 
 

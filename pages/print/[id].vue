@@ -249,6 +249,9 @@ const docOrg    = computed(() => (/^[0-9a-f]{24}$/i.test(String(route.query.org 
 // Internal vs client export: when ?type=internal, locked/internal events are
 // included in the PDF; otherwise (client, the default) they're hidden.
 const includeInternal = computed(() => route.query.type === 'internal')
+// "Desde hoy": ?from=YYYY-MM-DD deja fuera lo que terminó antes de esa fecha (no lo borra
+// del calendario). Un evento en curso se imprime recortado desde esa fecha.
+const fromDate = computed(() => (/^\d{4}-\d{2}-\d{2}$/.test(String(route.query.from || '')) ? String(route.query.from) : ''))
 
 const project          = ref(null)
 const orgName          = ref('Mi Productora')
@@ -564,6 +567,8 @@ const exportEvents = computed(() => {
       .map(s => s.key)
   )
 
+  const from = fromDate.value
+
   // Project events
   for (const ev of p.events || []) {
     if (!ev.active || !ev.date || (!includeInternal.value && ev.internal)) continue
@@ -578,23 +583,29 @@ const exportEvents = computed(() => {
       // so span bars never cross weekends or holidays visually.
       const segs = buildBusinessSegments(ev.date, dur, holidayDates)
       segs.forEach((seg, si) => {
+        if (from && seg.end < from) return
+        const clipped = from && seg.start < from
         result.push({
-          kind: 'span', type, stage: ev.stage, start: seg.start, end: seg.end, label,
+          kind: 'span', type, stage: ev.stage, start: clipped ? from : seg.start, end: seg.end, label,
           _id: ev.id + '_s' + si, keyDate: !!ev.keyDate,
-          _forceContLeft:  si > 0,                  // viene de segmento anterior
+          _forceContLeft:  si > 0 || clipped,       // viene de segmento anterior (o de antes de "desde")
           _forceContRight: si < segs.length - 1,    // continúa en segmento siguiente
         })
       })
     } else if (dur > 1) {
       const end = calendarEnd(ev.date, dur)
-      result.push({ kind: 'span', type, stage: ev.stage, start: ev.date, end, label, _id: ev.id, keyDate: !!ev.keyDate })
+      if (from && end < from) continue
+      const clipped = from && ev.date < from
+      result.push({ kind: 'span', type, stage: ev.stage, start: clipped ? from : ev.date, end, label, _id: ev.id, keyDate: !!ev.keyDate, ...(clipped ? { _forceContLeft: true } : {}) })
     } else {
+      if (from && ev.date < from) continue
       result.push({ kind: 'point', type, stage: ev.stage, date: ev.date, label, _id: ev.id, keyDate: !!ev.keyDate, order: ev.order ?? 0 })
     }
   }
 
   // Holidays — resolved dates from country codes (disabled ones already excluded)
   for (const h of resolvedHolidays.value) {
+    if (from && h.date < from) continue
     const label = holidayLabel(h.items, lang.value)
     result.push({ kind: 'point', type: 'holiday', date: h.date, label: label || 'Holiday', _id: 'hol-' + h.date })
   }
