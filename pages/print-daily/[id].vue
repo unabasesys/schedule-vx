@@ -473,7 +473,7 @@ function relatedEventName(item) {
   if (!item.relatedCalendarEventId || !project.value) return null
   const ev = (project.value.events || []).find(e => e.id === item.relatedCalendarEventId)
   if (!ev) return null
-  return (isEN.value ? (ev.nameEN || ev.name) : ev.name) || (isEN.value ? '(No title)' : '(Sin título)')
+  return eventDisplayName(ev, isEN.value ? 'en' : 'es') || (isEN.value ? '(No title)' : '(Sin título)')
 }
 
 // ── Duration label ────────────────────────────────────────────────────────────

@@ -256,7 +256,7 @@
               v-for="other in otherEvents"
               :key="other.id"
               :value="other.id"
-            >{{ lang === 'en' ? (other.nameEN || other.name) : other.name }}</option>
+            >{{ eventDisplayName(other, lang) }}</option>
           </select>
 
           <button
@@ -477,8 +477,8 @@ const depTooltip = computed(() => {
   if (!refEvent) return null
 
   const isEN     = props.lang === 'en'
-  const thisName = isEN ? (props.event.nameEN || props.event.name) : props.event.name
-  const refName  = isEN ? (refEvent.nameEN   || refEvent.name)   : refEvent.name
+  const thisName = eventDisplayName(props.event, props.lang)
+  const refName  = eventDisplayName(refEvent, props.lang)
   const days     = dep.days    ?? 1
   // Day type is inherited from the event's own config, not the dep
   const dayType  = props.event.durDayType || 'calendar'
@@ -504,9 +504,7 @@ const depTooltip = computed(() => {
   }
 })
 
-const displayName = computed(() =>
-  props.lang === 'en' ? (props.event.nameEN || props.event.name) : props.event.name
-)
+const displayName = computed(() => eventDisplayName(props.event, props.lang))
 
 // Fin del evento con LA regla compartida (eventEndDate), feriados incluidos. Antes esta
 // columna saltaba solo sábados y domingos y mostraba un fin distinto al de la barra.
@@ -597,8 +595,7 @@ function toggleKeyDate()   { update({ keyDate:   !props.event.keyDate }) }
 function toggleInternal()  { update({ internal:  !props.event.internal }) }
 
 function updateName(val) {
-  if (props.lang === 'en') update({ nameEN: val, nameCustomized: true })
-  else update({ name: val, nameCustomized: true })
+  update(eventNameFields(props.event, val, props.lang))
 }
 
 function updateDate(val) {

@@ -568,7 +568,7 @@ const exportEvents = computed(() => {
   for (const ev of p.events || []) {
     if (!ev.active || !ev.date || (!includeInternal.value && ev.internal)) continue
     if (hiddenStageKeys.has(ev.stage)) continue
-    const label   = (isEN.value ? (ev.nameEN || ev.name) : ev.name) || (isEN.value ? '(No title)' : '(Sin título)')
+    const label   = eventDisplayName(ev, isEN.value ? 'en' : 'es') || (isEN.value ? '(No title)' : '(Sin título)')
     const type    = STAGE_TYPE[ev.stage] || 'preprod'
     const dur     = ev.duration || 1
     const isBusiness = ev.durDayType === 'business'

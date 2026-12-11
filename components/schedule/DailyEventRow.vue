@@ -431,7 +431,7 @@
                 :label="sg.label"
               >
                 <option v-for="ev in sg.events" :key="ev.id" :value="ev.id">
-                  {{ isEN ? (ev.nameEN || ev.name) : ev.name }}{{ ev.date ? ' · ' + ev.date : '' }}
+                  {{ eventDisplayName(ev, isEN ? 'en' : 'es') }}{{ ev.date ? ' · ' + ev.date : '' }}
                 </option>
               </optgroup>
             </select>
@@ -1061,7 +1061,7 @@ const relatedEventName = computed(() => {
   if (!props.item?.relatedCalendarEventId) return null
   const ev = (props.project?.events || []).find(e => e.id === props.item.relatedCalendarEventId)
   if (!ev) return null
-  return props.lang === 'en' ? (ev.nameEN || ev.name) : ev.name
+  return eventDisplayName(ev, props.lang)
 })
 
 const relatedDateConflict = computed(() => {

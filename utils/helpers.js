@@ -378,14 +378,14 @@ export function describeDependency(ev, refEv, lang = 'es') {
   const dep  = ev?.dep
   if (!dep?.eventId) return isEN ? 'No dependency' : 'Sin dependencia'
 
-  const thisName = isEN ? (ev.nameEN || ev.name) : ev.name
+  const thisName = eventDisplayName(ev, isEN ? 'en' : 'es')
   if (!refEv) {
     return isEN
       ? `"${thisName}" depends on a deleted or inactive event`
       : `"${thisName}" depende de un evento eliminado o desactivado`
   }
 
-  const refName  = isEN ? (refEv.nameEN || refEv.name) : refEv.name
+  const refName  = eventDisplayName(refEv, isEN ? 'en' : 'es')
   const days     = dep.days    ?? 1
   // Day type comes from the event's own config, not the dep
   const dayType  = ev.durDayType || 'calendar'
@@ -412,4 +412,31 @@ export function describeDependency(ev, refEv, lang = 'es') {
     const relLabel = rel === 'after' ? 'después de que' : 'antes de que'
     return `${head} ${days} ${dayLabel} ${relLabel} "${refName}" ${anchorLabel}`
   }
+}
+
+// ── Nombres de evento bilingües ──────────────────────────────────────────────
+// Un evento guarda name (ES) y nameEN. Si el usuario solo escribió el nombre en un
+// idioma, el otro debe mostrar ESE mismo texto ("Shoot Day 1" en ambos), nunca el
+// placeholder con que se creó ("Nuevo evento" / "New event").
+const PLACEHOLDER_EVENT_NAMES = new Set(['nuevo evento', 'new event'])
+export function isPlaceholderEventName(s) {
+  return !String(s || '').trim() || PLACEHOLDER_EVENT_NAMES.has(String(s).trim().toLowerCase())
+}
+export function eventDisplayName(ev, lang) {
+  if (!ev) return ''
+  const mine  = lang === 'en' ? ev.nameEN : ev.name
+  const other = lang === 'en' ? ev.name   : ev.nameEN
+  if (isPlaceholderEventName(mine) && !isPlaceholderEventName(other)) return other
+  return mine || other || ''
+}
+// Campos a guardar cuando el usuario escribe `val` como nombre en `lang`. El otro
+// idioma se actualiza también si no tenía traducción propia (vacío, placeholder o
+// igual al nombre anterior); si ya tenía una traducción distinta, se respeta.
+export function eventNameFields(ev, val, lang) {
+  const key = lang === 'en' ? 'nameEN' : 'name'
+  const otherKey = lang === 'en' ? 'name' : 'nameEN'
+  const fields = { [key]: val, nameCustomized: true }
+  const other = ev?.[otherKey]
+  if (!ev || isPlaceholderEventName(other) || other === ev[key] || other === eventDisplayName(ev, lang)) fields[otherKey] = val
+  return fields
 }

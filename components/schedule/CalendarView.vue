@@ -148,7 +148,7 @@
                 class="ev-suggest-item"
                 @click="selectSuggestion(s)"
               >
-                <span class="ev-suggest-name">{{ lang === 'en' ? (s.nameEN || s.name) : s.name }}</span>
+                <span class="ev-suggest-name">{{ eventDisplayName(s, lang) }}</span>
                 <span class="ev-suggest-stage">{{ suggestionStageLabel(s.stage) }}</span>
               </button>
             </div>
@@ -362,7 +362,7 @@ const evSuggestions = computed(() => {
 
 function selectSuggestion(ev) {
   evModalLinkId.value       = ev.id
-  evModalName.value         = props.lang === 'en' ? (ev.nameEN || ev.name) : ev.name
+  evModalName.value         = eventDisplayName(ev, props.lang)
   evModalLinkBaseName.value = evModalName.value
   evModalStage.value    = ev.stage || evModalStage.value
   evModalDays.value     = ev.duration || 1
@@ -768,7 +768,7 @@ function onEventClick(ev) {
   evModalId.value       = ev.id
   evModalProjId.value   = ev._projId || props.project.id   // track owning project
   unlinkSuggestion()
-  evModalName.value     = props.lang === 'en' ? (ev.nameEN || ev.name) : ev.name
+  evModalName.value     = eventDisplayName(ev, props.lang)
   evModalStage.value    = ev.stage || 'pre'
   evModalDays.value     = ev.duration || 1
   evModalDayType.value  = ev.durDayType || 'calendar'
@@ -864,9 +864,7 @@ async function confirmEvModal() {
     }
     if (target?.dep?.active) body.dep = { ...target.dep, active: false }
     if (evModalName.value.trim() && name !== evModalLinkBaseName.value) {
-      if (props.lang === 'en') body.nameEN = name
-      else                     body.name   = name
-      body.nameCustomized = true
+      Object.assign(body, eventNameFields(target, name, props.lang))
     }
     projectsStore.updateEvent(projId, evModalLinkId.value, body)
   } else if (evModalMode.value === 'create') {
@@ -882,9 +880,8 @@ async function confirmEvModal() {
     }
     projectsStore.addEvent(projId, ev)
   } else {
-    const nameFields = props.lang === 'en'
-      ? { nameEN: name, nameCustomized: true }
-      : { name,   nameCustomized: true }
+    const editing = (ownerProj.events || []).find(e => e.id === evModalId.value)
+    const nameFields = eventNameFields(editing, name, props.lang)
     projectsStore.updateEvent(projId, evModalId.value, {
       ...nameFields,
       stage:      evModalStage.value,
@@ -1073,7 +1070,7 @@ const ctxMenuStyle = computed(() => {
 })
 
 function eventLabel(ev) {
-  return (props.lang === 'en' ? (ev.nameEN || ev.name) : ev.name) || (props.lang === 'en' ? 'Event' : 'Evento')
+  return eventDisplayName(ev, props.lang) || (props.lang === 'en' ? 'Event' : 'Evento')
 }
 
 // Copia el evento del STORE, no el de `coloredEvents`: ese trae campos de pintado
