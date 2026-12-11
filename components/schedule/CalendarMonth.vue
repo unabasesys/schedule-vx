@@ -502,7 +502,7 @@ const weeks = computed(() => {
       if (evEnd < weekStart || evStart > weekEnd) continue
 
       // Mismo respaldo que el PDF para un evento sin nombre.
-      const name  = (props.lang === 'en' ? (ev.nameEN || ev.name) : ev.name)
+      const name  = eventDisplayName(ev, props.lang)
         || (props.lang === 'en' ? '(No title)' : '(Sin título)')
       const color = ev._stageColor || ev._projColor || 'var(--accent)'
 
