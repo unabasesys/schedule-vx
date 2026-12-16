@@ -881,6 +881,12 @@ const stageColorByKey = computed(() => {
   return map
 })
 
+// Fondo de un evento clave (★): el color de la etapa/calendario (igual que en pantalla,
+// también para entregas), oscurecido para que destaque.
+function keyBg(stageKey) {
+  return darken(stageColorByKey.value[stageKey] || project.value?.color || '#2A4F9E', 0.72)
+}
+
 function typeStyle(type, stageKey) {
   const hex = stageColorByKey.value[stageKey] || project.value?.color || '#2A4F9E'
 
@@ -898,8 +904,9 @@ function typeStyle(type, stageKey) {
 }
 
 function pillStyle(ev) {
-  if (ev.keyDate) return { background: '#111', color: '#fff' }
   const s = typeStyle(ev.type, ev.stage)
+  // Evento clave (★): color de la etapa/calendario más intenso, no negro.
+  if (ev.keyDate) return { background: keyBg(ev.stage), color: '#fff' }
   return { background: s.bg, color: s.fg }
 }
 
@@ -913,7 +920,7 @@ function spanBarStyle(span) {
       left:       `calc(${left}% + 3px)`,
       width:      `calc(${width}% - 6px)`,
       top:        `${top}px`,
-      background: '#111',
+      background: keyBg(span.stage),
       color:      '#fff',
     }
   }

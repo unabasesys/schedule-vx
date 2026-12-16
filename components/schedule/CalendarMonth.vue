@@ -65,8 +65,9 @@
             left:       `calc(${bar.col * COL_W}% + 3px)`,
             width:      `calc(${bar.span * COL_W}% - 6px)`,
             top:        (BASE_TOP + bar.lane * LANE_H) + 'px',
-            background: bar.isKey ? 'var(--overlay)' : bar.color,
-            color:      bar.isKey ? 'var(--text)' : 'var(--accent-ink)',
+            // Evento clave (★): el color de su calendario/etapa, más intenso; antes era negro.
+            background: bar.isKey ? keyColor(bar.color) : bar.color,
+            color:      bar.isKey ? '#fff' : 'var(--accent-ink)',
           }"
           :title="bar.isHoliday ? bar.name : barTooltip(bar)"
           :draggable="!readOnly && !bar.isHoliday && !bar.outOfMonth"
@@ -138,7 +139,7 @@
             :key="bar.evId"
             class="cal-overflow-item"
             :class="{ 'cal-overflow-done': bar.event?.completed }"
-            :style="{ borderLeftColor: bar.isKey ? 'var(--border)' : bar.color }"
+            :style="{ borderLeftColor: bar.isKey ? keyColor(bar.color) : bar.color }"
             @click="!readOnly && onOverflowEventClick(bar.event)"
           >
             <span v-if="bar.isKey" class="cal-overflow-key">★</span>
@@ -153,6 +154,10 @@
 <script setup>
 import { isoToday, describeDependency } from '~/utils/helpers'
 import { holidayLabel } from '~/utils/holidayLabel'
+
+// Color intenso para eventos clave: el mismo tono del calendario, oscurecido.
+// color-mix acepta hex y var(--accent) (el respaldo cuando no hay color).
+const keyColor = (c) => `color-mix(in srgb, ${c} 72%, black)`
 
 const props = defineProps({
   year:        { type: Number, required: true },
