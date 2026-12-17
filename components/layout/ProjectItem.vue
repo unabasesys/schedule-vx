@@ -194,7 +194,7 @@ const calendarSpan = computed(() => {
 .proj-watermark {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
   width: 62%; height: 78%; object-fit: contain;
-  opacity: .12; pointer-events: none; user-select: none; z-index: 0;
+  opacity: .22; pointer-events: none; user-select: none; z-index: 0;
   filter: grayscale(20%);
 }
 .proj-info, .proj-actions { position: relative; z-index: 1; }
