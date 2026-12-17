@@ -51,6 +51,8 @@
             <div class="wordmark-divider"></div>
             <div class="product">{{ isEN ? 'Production Schedule' : 'Calendario de Producción' }}</div>
           </div>
+          <!-- Logo del cliente (opcional), centrado en la cabecera de cada página. -->
+          <img v-if="project.clientLogo" :src="project.clientLogo" class="client-logo" alt="" />
           <div class="doc-info">
             <div>
               <span class="doc-project-label">Project</span>
@@ -1109,6 +1111,7 @@ html, body {
 
 /* ── Page header ─────────────────────────────────────────────── */
 .page-head {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -1118,6 +1121,10 @@ html, body {
   flex-shrink: 0;
 }
 .wordmark { display: flex; align-items: center; gap: 10px; }
+.client-logo {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  height: 38px; width: auto; max-width: 150px; object-fit: contain;
+}
 .org-logo {
   height: 32px; width: auto; max-width: 120px; object-fit: contain; flex-shrink: 0;
 }
