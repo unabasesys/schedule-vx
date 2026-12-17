@@ -19,7 +19,7 @@
             <button
               v-if="form.clientLogo" type="button" class="pm-logo-clear"
               :title="lang === 'en' ? 'Remove logo' : 'Quitar logo'"
-              @click="form.clientLogo = ''"
+              @click="form.clientLogo = ''; logoFromOther = false"
             >✕</button>
           </div>
         </div>
@@ -233,6 +233,25 @@ async function pickColor(c) {
 
 const clientInputRef = ref(null)
 
+// El logo vive en cada calendario, pero no hay que volver a subirlo: al escribir un
+// cliente que ya tiene logo en otro calendario de la organización, se toma ese.
+// Solo rellena si este calendario no tiene logo propio; si el logo vino de ahí y se
+// cambia el cliente, se vuelve a buscar (o se limpia).
+const normClient = (s) => String(s || '').trim().toLowerCase()
+const logoFromOther = ref(false)
+function logoForClient(name) {
+  const key = normClient(name)
+  if (!key) return ''
+  const other = projectsStore.projects.find(p => p.id !== props.editingId && p.clientLogo && normClient(p.client) === key)
+  return other?.clientLogo || ''
+}
+watch(() => form.client, (name) => {
+  if (form.clientLogo && !logoFromOther.value) return
+  const found = logoForClient(name)
+  form.clientLogo = found
+  logoFromOther.value = !!found
+}, { immediate: true })   // también al abrir un calendario sin logo de un cliente que ya lo tiene
+
 const citySearch    = ref('')
 const citySuggestions = ref([])
 const firstCity     = editingProject.value?.cities?.[0]
@@ -282,6 +301,7 @@ async function onClientLogo(e) {
   if (!file) return
   try {
     form.clientLogo = await imageFileToSmallDataUrl(file, 128)
+    logoFromOther.value = false
   } catch {
     await useDialog().alert({
       title: lang.value === 'en' ? 'Could not read the image' : 'No se pudo leer la imagen',
