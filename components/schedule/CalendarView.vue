@@ -25,8 +25,8 @@
             maxlength="40"
             @keydown.escape="cancelAddGroup"
           />
-          <button type="submit" class="cal-group-add-confirm">✓</button>
-          <button type="button" class="cal-group-add-cancel" @click="cancelAddGroup">×</button>
+          <button type="submit" class="cal-group-add-confirm"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
+          <button type="button" class="cal-group-add-cancel" @click="cancelAddGroup"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
         </form>
         <button v-else-if="!readOnly" class="cal-group-add-btn" @click="startAddGroup">＋</button>
       </div>
