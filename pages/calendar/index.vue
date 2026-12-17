@@ -17,14 +17,14 @@
           >{{ globalStore.lang === 'en' ? 'Calendar' : 'Calendario' }}</button>
           <button
             class="view-tab"
-            :class="{ active: globalStore.currentView === 'list' }"
-            @click="globalStore.setView('list')"
-          >{{ globalStore.lang === 'en' ? 'Events' : 'Eventos' }}</button>
-          <button
-            class="view-tab"
             :class="{ active: globalStore.currentView === 'daily' }"
             @click="globalStore.setView('daily')"
           >Daily</button>
+          <button
+            class="view-tab"
+            :class="{ active: globalStore.currentView === 'list' }"
+            @click="globalStore.setView('list')"
+          >{{ globalStore.lang === 'en' ? 'Events' : 'Eventos' }}</button>
 
           <!-- Hidden on an archived calendar: Una's whole job is to ADD events, and
                everything else that writes is already locked there, so offering it only
@@ -155,7 +155,6 @@
       :project="currentProject"
       :lang="globalStore.lang"
       :read-only="isArchived"
-      @toggle-holidays="!isArchived && globalStore.toggleHolidaysPanel()"
     />
 
     <!-- Calendar View -->
