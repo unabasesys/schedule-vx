@@ -101,6 +101,7 @@
             </svg>
           </span>
           <span class="bar-label">{{ bar.name }}</span>
+          <span v-if="bar.stageColor" class="bar-stage-sq" :style="{ background: bar.stageColor }" :title="lang === 'en' ? 'Stage' : 'Etapa'"></span>
           <span v-if="!bar.isHoliday && dailyEventIds.has(bar.evId)" class="bar-daily-dot" title="Has daily schedule items"></span>
           <span v-if="bar.continuesRight" class="bar-arrow bar-arrow-right">→</span>
         </div>
@@ -509,7 +510,8 @@ const weeks = computed(() => {
       // Mismo respaldo que el PDF para un evento sin nombre.
       const name  = eventDisplayName(ev, props.lang)
         || (props.lang === 'en' ? '(No title)' : '(Sin título)')
-      const color = ev._stageColor || ev._projColor || 'var(--accent)'
+      const color = ev._projColor || 'var(--accent)'   // color madre: el del calendario
+      const stageColor = ev._stageColor || null           // cuadradito de etapa, si tiene color propio
 
       if (isBusinessEv) {
         // Business-day events: render only on actual business days,
@@ -525,14 +527,14 @@ const weeks = computed(() => {
           } else if (segStartCol >= 0) {
             const contL = evStart < cells[segStartCol].dateStr
             const contR = evEnd   > cells[segEndCol].dateStr
-            bars.push({ key: ev.id+'_w'+w+'_c'+segStartCol, event: ev, evId: ev.id, evStart, col: segStartCol, span: segEndCol - segStartCol + 1, name, color, isKey: ev.keyDate, lane: -1, continuesLeft: contL, continuesRight: contR, outOfMonth: !cells[segStartCol].inMonth })
+            bars.push({ key: ev.id+'_w'+w+'_c'+segStartCol, event: ev, evId: ev.id, evStart, col: segStartCol, span: segEndCol - segStartCol + 1, name, color, stageColor, isKey: ev.keyDate, lane: -1, continuesLeft: contL, continuesRight: contR, outOfMonth: !cells[segStartCol].inMonth })
             segStartCol = -1
           }
         }
         if (segStartCol >= 0) {
           const contL = evStart < cells[segStartCol].dateStr
           const contR = evEnd   > cells[segEndCol].dateStr
-          bars.push({ key: ev.id+'_w'+w+'_c'+segStartCol, event: ev, evId: ev.id, evStart, col: segStartCol, span: segEndCol - segStartCol + 1, name, color, isKey: ev.keyDate, lane: -1, continuesLeft: contL, continuesRight: contR, outOfMonth: !cells[segStartCol].inMonth })
+          bars.push({ key: ev.id+'_w'+w+'_c'+segStartCol, event: ev, evId: ev.id, evStart, col: segStartCol, span: segEndCol - segStartCol + 1, name, color, stageColor, isKey: ev.keyDate, lane: -1, continuesLeft: contL, continuesRight: contR, outOfMonth: !cells[segStartCol].inMonth })
         }
       } else {
         // Calendar-day events: continuous bar across the week
@@ -543,7 +545,7 @@ const weeks = computed(() => {
         if (col < 0 || colEnd < 0) continue
         const contL = evStart < weekStart
         const contR = evEnd   > weekEnd
-        bars.push({ key: ev.id+'_w'+w, event: ev, evId: ev.id, evStart, col, span: colEnd - col + 1, name, color, isKey: ev.keyDate, lane: -1, continuesLeft: contL, continuesRight: contR, outOfMonth: !cells[col].inMonth })
+        bars.push({ key: ev.id+'_w'+w, event: ev, evId: ev.id, evStart, col, span: colEnd - col + 1, name, color, stageColor, isKey: ev.keyDate, lane: -1, continuesLeft: contL, continuesRight: contR, outOfMonth: !cells[col].inMonth })
       }
     }
 
@@ -765,6 +767,10 @@ function formatOverflowDate(dateStr) {
 .cal-day.cal-day-droptarget         { background: var(--green-soft)  !important; outline: 2px solid var(--accent); outline-offset: -2px; }
 .cal-day.cal-day-droptarget-invalid { background: var(--red-soft)   !important; outline: 2px solid var(--danger);      outline-offset: -2px; }
 
+.bar-stage-sq {
+  width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; margin-left: 4px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.85); pointer-events: none;
+}
 .bar-label {
   font-size: .62rem; font-weight: 700; color: inherit;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

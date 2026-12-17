@@ -152,6 +152,7 @@
                       >
                         <span v-if="ev.keyDate" class="pill-star">★</span>
                         <span class="pill-text" :class="{ 'pill-holiday': ev.type === 'holiday' }">{{ ev.label }}</span>
+                        <span v-if="ev.type !== 'holiday' && stageSq(ev.stage)" class="stage-sq" :style="{ background: stageSq(ev.stage) }"></span>
                       </div>
                     </div>
 
@@ -177,6 +178,7 @@
                       <span v-if="span.continuesLeft"  class="arrow">←</span>
                       <span v-if="span.keyDate" class="span-star">★</span>
                       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">{{ span.label }}</span>
+                      <span v-if="stageSq(span.stage)" class="stage-sq stage-sq--span" :style="{ background: stageSq(span.stage) }"></span>
                       <span v-if="span.continuesRight" class="arrow" style="margin-left:auto;">→</span>
                     </div>
                   </div>
@@ -877,6 +879,11 @@ const pages = computed(() => {
 watch(pages, () => scheduleMeasure(), { flush: 'post', immediate: true })
 
 // ── Style helpers — stage color when set, project color as fallback ────────────
+// Cuadradito de etapa: solo si la etapa tiene color propio distinto al del calendario.
+function stageSq(stageKey) {
+  const c = stageColorByKey.value[stageKey]
+  return c && c !== project.value?.color ? c : null
+}
 const stageColorByKey = computed(() => {
   const map = {}
   for (const s of project.value?.stages || []) if (s.color) map[s.key] = s.color
@@ -886,11 +893,12 @@ const stageColorByKey = computed(() => {
 // Fondo de un evento clave (★): el color de la etapa/calendario (igual que en pantalla,
 // también para entregas), oscurecido para que destaque.
 function keyBg(stageKey) {
-  return darken(stageColorByKey.value[stageKey] || project.value?.color || '#2A4F9E', 0.72)
+  return darken(project.value?.color || '#2A4F9E', 0.72)
 }
 
 function typeStyle(type, stageKey) {
-  const hex = stageColorByKey.value[stageKey] || project.value?.color || '#2A4F9E'
+  // Color madre: siempre el del calendario. La etapa va como cuadradito (stageSq).
+  const hex = project.value?.color || '#2A4F9E'
 
   if (type === 'holiday') return { bg: '#e8e8e8', fg: '#888888', dot: '#aaaaaa', solid: false }
   if (type === 'delivery') return { bg: '#111111', fg: '#ffffff', dot: '#111111', solid: true }
@@ -1284,6 +1292,12 @@ html, body {
   font-weight: 500; letter-spacing: -0.005em;
   display: flex; align-items: flex-start; gap: 3px;
 }
+.stage-sq {
+  width: 6px; height: 6px; border-radius: 1.5px; flex-shrink: 0;
+  margin-left: auto; margin-top: 3px; box-shadow: 0 0 0 0.75px #fff;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.stage-sq--span { margin-top: 0; align-self: center; margin-left: 4px; }
 .pill-text {
   display: -webkit-box;
   -webkit-line-clamp: 3;

@@ -213,21 +213,9 @@ const hasCustomStageColors = computed(() =>
 )
 const clearStageColors = ref(false)
 
-async function pickColor(c) {
-  if (hasCustomStageColors.value && !clearStageColors.value) {
-    const ok = await useDialog().confirm({
-      title: lang.value === 'en'
-        ? 'Stages use different colors'
-        : 'Las etapas tienen colores distintos',
-      body: lang.value === 'en'
-        ? 'This calendar’s stages currently use their own colors. If you set a calendar color, those stage colors will be removed and every event will be shown in the selected color. Do you want to continue?'
-        : 'Las etapas de este calendario usan sus propios colores. Si eliges un color de calendario, esos colores por etapa se quitarán y todos los eventos se verán del color seleccionado. ¿Quieres continuar?',
-      confirmLabel: lang.value === 'en' ? 'Yes, use one color' : 'Sí, usar un solo color',
-      cancelLabel:  lang.value === 'en' ? 'Cancel' : 'Cancelar',
-    })
-    if (!ok) return
-    clearStageColors.value = true
-  }
+// Elegir el color del calendario ya NO pisa los colores de etapa: la barra usa siempre
+// el color del calendario y la etapa se muestra como cuadradito. Sin aviso.
+function pickColor(c) {
   form.color = c
 }
 
