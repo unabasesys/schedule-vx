@@ -165,6 +165,11 @@ const calendarSpan = computed(() => {
   transition: background .12s;
 }
 .proj-item:hover { background: var(--wash-2); }
+/* Línea divisoria fina entre calendarios, para separar una ficha de la siguiente. */
+.proj-item + .proj-item::before {
+  content: ''; position: absolute; top: -1px; left: 8px; right: 8px;
+  height: 1px; background: var(--border); pointer-events: none;
+}
 .proj-item.selected {
   background: var(--accent-soft);
   border-left: 2px solid var(--accent);

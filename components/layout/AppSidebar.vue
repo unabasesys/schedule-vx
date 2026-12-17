@@ -46,6 +46,21 @@
 
         <Transition name="sb-usermenu">
           <div v-if="userMenuOpen" class="sb-usermenu">
+            <!-- También acá, para cuando no hay calendario abierto (sin cabecera). -->
+            <button class="sb-usermenu-item" @click="userMenuOpen = false; globalStore.openHelp()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4"/><line x1="12" y1="17.5" x2="12" y2="17.5"/></svg>
+              {{ globalStore.lang === 'en' ? 'Help' : 'Ayuda' }}
+            </button>
+            <button class="sb-usermenu-item" @click="userMenuOpen = false; globalStore.toggleTheme()">
+              <svg v-if="globalStore.theme === 'light'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+              <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+              {{ globalStore.theme === 'light' ? (globalStore.lang === 'en' ? 'Dark mode' : 'Modo oscuro') : (globalStore.lang === 'en' ? 'Light mode' : 'Modo claro') }}
+            </button>
+            <button class="sb-usermenu-item" @click="userMenuOpen = false; globalStore.openSuggest()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+              {{ globalStore.lang === 'en' ? 'Suggest an idea' : 'Sugerir una idea' }}
+            </button>
+            <div class="sb-usermenu-sep"></div>
             <button class="sb-usermenu-item danger" @click="userMenuOpen = false; logout()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               {{ globalStore.lang === 'en' ? 'Sign out' : 'Cerrar sesión' }}
@@ -58,9 +73,8 @@
       <OrgSwitcher />
     </div>
 
-    <!-- Lanzador de apps (§8.1): las tres siempre visibles, las cerradas con candado.
-         Mismo lugar que en el front de Relations, justo debajo del OrgSwitcher. -->
-    <AppSwitcher />
+    <!-- Sin lanzador de apps (Relations / Leads): se sacó para alivianar el menú.
+         Arriba quedan solo Activos/Archivados, el buscador y los calendarios. -->
 
     <!-- Filters -->
     <div class="sb-filter-row">
@@ -144,31 +158,8 @@
       @click="globalStore.setView('tmpl')"
     >Templates</button>
 
-    <!-- Ayuda. Esto faltaba: HelpModal existía, se montaba con globalStore.helpOpen y
-         NADA llamaba a openHelp() — así que era inalcanzable. Y no es un extra: es el
-         único lugar donde se puede volver a mostrar la guía de funciones, justamente lo
-         que la guía promete al ocultarla ("está en el menú de ayuda"). -->
-    <button class="sb-suggest-btn" @click="globalStore.openHelp()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4"/><line x1="12" y1="17.5" x2="12" y2="17.5"/></svg>
-      {{ globalStore.lang === 'en' ? 'Help' : 'Ayuda' }}
-    </button>
-
-    <!-- Modo claro / oscuro — mismo botón, mismo texto y mismo lugar que en el
-         pie del sidebar de Relations y Leads. El texto dice A DÓNDE lleva el
-         clic, no dónde estamos. La elección se comparte entre las tres apps. -->
-    <button class="sb-suggest-btn" @click="globalStore.toggleTheme()">
-      <svg v-if="globalStore.theme === 'light'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      {{ globalStore.theme === 'light'
-          ? (globalStore.lang === 'en' ? 'Dark mode' : 'Modo oscuro')
-          : (globalStore.lang === 'en' ? 'Light mode' : 'Modo claro') }}
-    </button>
-
-    <!-- Sugerir una idea — mismo flujo que en Relations -->
-    <button class="sb-suggest-btn" @click="globalStore.openSuggest()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
-      {{ globalStore.lang === 'en' ? 'Suggest an idea' : 'Sugerir una idea' }}
-    </button>
+    <!-- Ayuda, modo claro/oscuro y Sugerir una idea se movieron a la esquina
+         superior derecha (cabecera del calendario) y al menú de usuario. -->
 
     <!-- App version + last update — opens the what's-new history -->
     <button class="sb-version-btn" @click="globalStore.openWhatsNew()">

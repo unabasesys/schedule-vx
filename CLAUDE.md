@@ -78,7 +78,7 @@ así que el cambio fue mudar Calendar a la capa que ya existía, no inventar una
 - Las **páginas de impresión** (`pages/print/`, `pages/print-daily/`) quedan
   fuera: definen sus propios tokens locales y deben seguir en papel blanco.
 
-**Modo claro:** interruptor en el pie del sidebar y en Configuración →
+**Modo claro:** interruptor en la cabecera (arriba a la derecha), en el menú de usuario del sidebar y en Configuración →
 Apariencia. La elección vive en una **cookie de `.unabase.com`**
 (`utils/theme.js`), no en `localStorage`, para que siga al usuario hacia
 Relations y Leads — `localStorage` es por origen y las apps están en
@@ -459,6 +459,6 @@ scheduleBack/
 - **Versionado:** Draft no incrementa versión; Official Version sí. Cambios visuales (incluyendo cambio de idioma) no activan asterisco. Usar `setProjectLang()` en vez de `updateProject()` para cambiar idioma.
 - **Colores:** gris siempre reservado para feriados. No ofrecerlo como opción de proyecto.
 - **Logo:** se guarda como base64 en localStorage. Tamaño máximo aceptado: 512 KB. La validación se hace en `handleLogoUpload()` en `SettingsModal.vue` antes de llamar a `FileReader`.
-- **Key Dates:** se renderizan como barra negra con texto blanco tanto en la vista calendario (`CalendarMonth.vue`) como en el PDF (`print/[id].vue`).
+- **Key Dates:** se renderizan con el color de su etapa/calendario oscurecido (`color-mix` en pantalla, `keyBg()` en el PDF) y texto blanco, con ★, tanto en la vista calendario (`CalendarMonth.vue`) como en el PDF (`print/[id].vue`).
 - **`setProjectLang()`** — acción en `projects.js` que guarda el idioma del proyecto sin activar `hasChanges`. Usar siempre este método para cambios de idioma, nunca `updateProject()` con `{ lang }`.
 - **Detección de dependencias circulares:** `hasCircularDep()` de `useDependencyEngine` está conectada en `EventRow.vue → updateDepEvent()`. Se ejecuta antes de guardar cualquier nueva dependencia.
