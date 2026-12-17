@@ -5,11 +5,21 @@
     @click="$emit('select')"
     @dblclick.stop="$emit('edit')"
   >
+    <!-- Logo de la marca (opcional) como sello de agua: grande, deslavado y centrado
+         detrás de la ficha, para reconocer el calendario de un vistazo. -->
+    <img v-if="project.clientLogo" :src="project.clientLogo" alt="" class="proj-watermark" />
+
     <div class="proj-info">
-      <div class="proj-name">{{ project.name || project.client || '—' }}</div>
+      <div class="proj-name-row">
+        <!-- Color principal del calendario: el mismo que pinta sus eventos. -->
+        <span
+          class="proj-dot"
+          :style="{ background: project.color || 'var(--accent)' }"
+          :title="lang === 'en' ? 'Calendar colour' : 'Color del calendario'"
+        ></span>
+        <div class="proj-name">{{ project.name || project.client || '—' }}</div>
+      </div>
       <div class="proj-sub">
-        <!-- Logo de la marca, si el calendario tiene uno (opcional). -->
-        <img v-if="project.clientLogo" :src="project.clientLogo" alt="" class="proj-logo" />
         <span class="proj-sub-text">{{ [project.client, project.agency].filter(Boolean).join(' · ') }}</span>
       </div>
       <div class="proj-crew" v-if="project.director || project.photographer">
@@ -176,9 +186,18 @@ const calendarSpan = computed(() => {
   padding-left: 6px;
 }
 
+.proj-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .proj-dot {
-  width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; margin-top: 4px;
+  width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
 }
+/* Sello de agua con el logo de la marca. Queda detrás del texto y de los botones. */
+.proj-watermark {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 62%; height: 78%; object-fit: contain;
+  opacity: .12; pointer-events: none; user-select: none; z-index: 0;
+  filter: grayscale(20%);
+}
+.proj-info, .proj-actions { position: relative; z-index: 1; }
 
 .proj-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .proj-name {
@@ -193,10 +212,6 @@ const calendarSpan = computed(() => {
   font-size: .72rem; font-weight: 600; color: var(--text); margin-top: 1px;
 }
 .proj-sub-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.proj-logo {
-  width: 18px; height: 18px; flex: none; object-fit: contain;
-  border-radius: 4px; background: #fff; border: 1px solid var(--border);
-}
 .proj-crew {
   font-size: .61rem; color: var(--dim);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; font-style: italic;
