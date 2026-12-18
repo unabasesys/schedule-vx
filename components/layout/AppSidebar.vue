@@ -224,7 +224,11 @@ const archivedCount = computed(() =>
   projectsStore.projects.filter(p => p.status === 'archived').length
 )
 
+// Al elegir un calendario se asume que vas a trabajar en él: si tenía el ojo cerrado,
+// se abre solo. Si no, sus eventos no se dibujaban y un evento nuevo "no aparecía".
 function selectProject(id) {
+  const proj = projectsStore.projects.find(p => p.id === id)
+  if (proj?.hidden) projectsStore.toggleVisible(id)
   projectsStore.selectProject(id)
 }
 
