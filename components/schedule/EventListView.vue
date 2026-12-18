@@ -56,14 +56,7 @@
         @click="toggleAllDeps"
       >{{ hasDepsEnabled ? L.depsDisable : L.depsEnable }}</button>
 
-      <!-- Right controls -->
-      <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
-        <button
-          class="ev-save-tmpl-btn"
-          :class="{ 'ev-save-tmpl-btn--active': (project.holidays || []).length > 0 }"
-          @click="$emit('toggle-holidays')"
-        >{{ L.holidays }}</button>
-      </div>
+      <!-- Feriados se movió a la vista Calendario. -->
     </div>
 
     <!-- Groups filter chips. Hidden when there is nothing to show AND nothing to add:

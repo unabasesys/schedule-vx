@@ -30,6 +30,14 @@
         </form>
         <button v-else-if="!readOnly" class="cal-group-add-btn" @click="startAddGroup">＋</button>
       </div>
+
+      <!-- Feriados: viven en la vista Calendario (la que más se usa); antes estaban en Eventos. -->
+      <button
+        v-if="!readOnly"
+        class="cal-holidays-btn"
+        :class="{ 'cal-holidays-btn--active': (project.holidays || []).length > 0 }"
+        @click="globalStore.toggleHolidaysPanel()"
+      >{{ lang === 'en' ? 'Holidays' : 'Feriados' }}</button>
     </div>
 
     <!-- Calendar grid — one column per month, scrollable -->
@@ -1497,6 +1505,14 @@ onUnmounted(() => {
   padding: 6px 16px; border-bottom: 1px solid var(--wash-2);
   background: var(--bg); flex-shrink: 0; overflow-x: auto;
 }
+.cal-holidays-btn {
+  margin-left: auto; flex-shrink: 0;
+  padding: 4px 10px; border: 1.5px solid var(--border); border-radius: 6px;
+  font-size: .68rem; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--muted);
+  transition: all .15s;
+}
+.cal-holidays-btn:hover { border-color: var(--text); color: var(--text); }
+.cal-holidays-btn--active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .cal-groups-panel-title {
   font-size: .64rem; font-weight: 700; text-transform: uppercase;
   letter-spacing: .4px; color: var(--muted); flex-shrink: 0;
