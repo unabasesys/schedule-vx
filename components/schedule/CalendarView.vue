@@ -176,7 +176,7 @@
             <span
               class="ev-stage-swatch"
               :style="{ background: evModalStageColor }"
-              :title="lang === 'en' ? 'Colour this event will have in the calendar' : 'Color que tendrá este evento en el calendario'"
+              :title="lang === 'en' ? 'Stage colour (small square on the event)' : 'Color de la etapa (cuadradito en el evento)'"
             ></span>
           </label>
           <select v-model="evModalStage" class="settings-select" style="width:100%">
@@ -560,8 +560,10 @@ const coloredEvents = computed(() => {
         .filter(s => s.visible === false || s.active === false)
         .map(s => s.key)
     )
+    // El color de la barra es SIEMPRE el del calendario. Una etapa con color propio
+    // (distinto al del calendario) se marca con un cuadradito al final de la barra.
     const stageColorMap = {}
-    ;(proj.stages || []).forEach(s => { if (s.color) stageColorMap[s.key] = s.color })
+    ;(proj.stages || []).forEach(s => { if (s.color && s.color !== proj.color) stageColorMap[s.key] = s.color })
     ;(proj.events || [])
       .filter(e => e.active && e.date && !hiddenStageKeys.has(e.stage))
       .filter(e => {
@@ -742,7 +744,7 @@ function stageForNewEvent(dateStr) {
 const evModalStageColor = computed(() => {
   const stage = (props.project.stages || []).find(s => s.key === evModalStage.value)
   return stage?.color || props.project.color || 'var(--accent)'
-})
+})   // color de la etapa (cuadradito en la barra); la barra usa el del calendario
 
 // ── Modal handlers ────────────────────────────────────────────────
 function onDayClick(dateStr) {

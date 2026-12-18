@@ -459,6 +459,7 @@ scheduleBack/
 - **Versionado:** Draft no incrementa versión; Official Version sí. Cambios visuales (incluyendo cambio de idioma) no activan asterisco. Usar `setProjectLang()` en vez de `updateProject()` para cambiar idioma.
 - **Colores:** gris siempre reservado para feriados. No ofrecerlo como opción de proyecto.
 - **Logo:** se guarda como base64 en localStorage. Tamaño máximo aceptado: 512 KB. La validación se hace en `handleLogoUpload()` en `SettingsModal.vue` antes de llamar a `FileReader`.
-- **Key Dates:** se renderizan con el color de su etapa/calendario oscurecido (`color-mix` en pantalla, `keyBg()` en el PDF) y texto blanco, con ★, tanto en la vista calendario (`CalendarMonth.vue`) como en el PDF (`print/[id].vue`).
+- **Color de eventos:** la barra usa SIEMPRE el color del calendario (color madre). Si una etapa tiene color propio distinto, se muestra como cuadradito chico al final de la barra (pantalla y PDF). Elegir el color del calendario ya no borra los colores de etapa.
+- **Key Dates:** se renderizan con el color del calendario oscurecido (`color-mix` en pantalla, `keyBg()` en el PDF) y texto blanco, con ★, tanto en la vista calendario (`CalendarMonth.vue`) como en el PDF (`print/[id].vue`).
 - **`setProjectLang()`** — acción en `projects.js` que guarda el idioma del proyecto sin activar `hasChanges`. Usar siempre este método para cambios de idioma, nunca `updateProject()` con `{ lang }`.
 - **Detección de dependencias circulares:** `hasCircularDep()` de `useDependencyEngine` está conectada en `EventRow.vue → updateDepEvent()`. Se ejecuta antes de guardar cualquier nueva dependencia.
