@@ -68,6 +68,10 @@
         >{{ globalStore.lang === 'en' ? 'US' : 'ES' }}</button>
         <div class="hdr-sep"></div>
         <!-- Ayuda, modo claro/oscuro y Sugerir una idea (antes al pie del menú lateral). -->
+        <!-- Link combinado: todos los calendarios activos en Google Calendar. -->
+        <button class="hdr-icon-btn hdr-icon-btn--settings" :title="globalStore.lang === 'en' ? 'Connect to Google Calendar' : 'Conectar con Google Calendar'" @click="showGoogle = true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M10 15.5l1.5 1.5 3-3"/></svg>
+        </button>
         <button class="hdr-icon-btn hdr-icon-btn--settings" :title="globalStore.lang === 'en' ? 'Help' : 'Ayuda'" @click="globalStore.openHelp()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4"/><line x1="12" y1="17.5" x2="12" y2="17.5"/></svg>
         </button>
@@ -319,6 +323,7 @@
       @close="globalStore.closeHelp()"
     />
     <SuggestModal v-if="globalStore.suggestOpen" />
+    <GoogleConnectModal v-if="showGoogle" @close="showGoogle = false" />
     <WhatsNewModal v-if="globalStore.whatsNewOpen" />
     <ContactsModal v-if="globalStore.contactsOpen" @close="globalStore.closeContacts()" />
     <AssistantDrawer v-if="globalStore.assistantOpen" />
@@ -338,6 +343,7 @@ const settingsStore = useSettingsStore()
 const authStore     = useAuthStore()
 
 const { currentProject } = storeToRefs(projectsStore)
+const showGoogle = ref(false)   // ventana "Conectar con Google Calendar"
 
 const isArchived = computed(() => currentProject.value?.status === 'archived')
 

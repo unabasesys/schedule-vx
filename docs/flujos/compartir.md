@@ -39,6 +39,32 @@ Un link que se pega una vez en la app de calendario y después se actualiza solo
 - El token es **distinto** del link de compartir (`shareToken`), que entrega el documento
   completo (incluido el Daily). Activar uno no activa el otro.
 
+## 2b. Conectar todos los calendarios con Google Calendar (link combinado)
+
+Botón de calendario en la cabecera (arriba a la derecha) → `GoogleConnectModal.vue`.
+
+- **Un link por persona y organización** con **todos los calendarios activos** (lo que no
+  está archivado, igual que la lista de Activos). Los nuevos aparecen solos y los
+  archivados o eliminados salen. Cerrar el ojo en Calendar **no** lo saca de Google
+  (decisión de Jorge, dic-2026).
+- **Código por calendario** (máx. 3 letras o números) delante de cada evento:
+  `[W27] Shoot Day 1`. Se sugiere solo —inicial + año si el cliente o el nombre tienen
+  un año 20xx (Wendy's 2027 → W27); si no, las tres primeras letras (Valspar → VAL)— y se
+  edita en la ventana del calendario o en la lista de la ventana de Google. Nunca queda
+  vacío. Duplicar un calendario le da su propia sugerencia. Si dos activos comparten
+  código se avisa, pero no se bloquea. Cambiar el código no activa el asterisco.
+- Regla del código: `normProjectCode` / `suggestProjectCode` en `utils/helpers.js`,
+  **gemelas** de `normCode` / `suggestCode` en `back/helpers/ical.js` (el back usa la
+  sugerencia si un calendario viejo no tiene código). La prueba
+  `tests/project-code.verify.mjs` compara las dos.
+- **Back:** `GET/PATCH /api/projects/feed-all` (con sesión) y `GET /api/projects/feed-all/<token>.ics`
+  (público). El token vive en una colección propia, `schedulefeeds`, no en `users` ni
+  `organizations` (compartidas con Relations). En cada consulta se valida que la persona
+  siga siendo miembro activo, que la organización tenga Calendar y —si se exige— que lo
+  tenga asignado; si no, 404 y el link se corta solo.
+- Mismo contenido por calendario que el link individual (sin internos, etapas apagadas,
+  notas ni Daily). La descripción del evento dice de qué calendario es.
+
 ## 3. PDF del Daily Schedule
 
 Rango de fechas Desde / Hasta y Para (Cliente / Interno) → `pages/print-daily/[id].vue`.

@@ -1495,6 +1495,9 @@ export const useProjectsStore = defineStore('projects', {
         id: localId,
         uid: localId,
         client:       data.client       || '',
+        // Código para el link combinado de Google Calendar ("[W27] …"). Si no viene,
+        // se sugiere desde el cliente/nombre (utils/helpers.js).
+        code:         normProjectCode(data.code) || suggestProjectCode(data),
         clientLogo:   data.clientLogo   || '',
         agency:       data.agency       || '',
         name:         data.name         || '',
@@ -1629,6 +1632,17 @@ export const useProjectsStore = defineStore('projects', {
       const proj = this.projects.find(p => p.id === id)
       if (!proj) return
       proj.lang = lang
+      this.save(id)
+    },
+
+    // Código del calendario (link combinado de Google Calendar). Como el idioma, es una
+    // marca de visualización: no activa el asterisco de versión.
+    setProjectCode(id, code) {
+      const proj = this.projects.find(p => p.id === id)
+      if (!proj) return
+      const norm = normProjectCode(code)
+      if ((proj.code || '') === norm) return
+      proj.code = norm
       this.save(id)
     },
 
@@ -1768,6 +1782,17 @@ export const useProjectsStore = defineStore('projects', {
 
     // Feed para suscribirse desde Google/Apple/Outlook. No es una edición del calendario
     // (no toca hasChanges ni rev): el servidor guarda solo el token y lo devuelve.
+    // Link combinado: todos los calendarios activos de la organización en una sola
+    // suscripción (uno por persona). Devuelve el token o null.
+    async fetchFeedAll() {
+      const res = await useApi().get('/projects/feed-all')
+      return res?.token || null
+    },
+    async setFeedAll(active) {
+      const res = await useApi().patch('/projects/feed-all', { active: !!active })
+      return res?.token || null
+    },
+
     async setFeed(id, active) {
       const proj = this.projects.find(p => p.id === id)
       if (!proj) return null
@@ -1828,6 +1853,8 @@ export const useProjectsStore = defineStore('projects', {
         ep:             opts.ep             ?? src.ep,
         agencyProducer: opts.agencyProducer ?? src.agencyProducer,
         events:      newEvents,
+        // Código propio para la copia (si no, en Google se confunde con el original).
+        code:        suggestProjectCode({ client: opts.client ?? src.client, name: opts.name ?? src.name }),
         dailySchedule: opts.clearDates ? [] : JSON.parse(JSON.stringify(src.dailySchedule || [])),
         dailyConfig: JSON.parse(JSON.stringify(src.dailyConfig || { timezones: [] })),
         version:     0, hasChanges: false,

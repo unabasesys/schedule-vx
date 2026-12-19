@@ -28,8 +28,29 @@
           <input type="text" v-model="form.agency" placeholder="McCann" />
         </div>
         <div class="field" style="grid-column:1/-1">
-          <label>{{ lang === 'en' ? 'Project name' : 'Proyecto' }}</label>
-          <input type="text" v-model="form.name" placeholder="Summer Campaign 2026" />
+          <div class="pm-name-row">
+            <div class="pm-name-col">
+              <label>{{ lang === 'en' ? 'Project name' : 'Proyecto' }}</label>
+              <input type="text" v-model="form.name" placeholder="Summer Campaign 2026" />
+            </div>
+            <!-- Código corto que marca sus eventos en el link combinado de Google Calendar.
+                 Se sugiere solo (Wendy's 2027 → W27) hasta que lo edites. -->
+            <div class="pm-code-col">
+              <label>{{ lang === 'en' ? 'Code' : 'Código' }}</label>
+              <input
+                type="text" class="pm-code" maxlength="3" :value="codeShown"
+                :placeholder="codeSuggested" @input="onCodeInput"
+              />
+            </div>
+          </div>
+          <small class="pm-code-hint">
+            {{ lang === 'en'
+              ? `Tags its events in Google Calendar: [${codeFinal}] Shoot Day 1`
+              : `Marca sus eventos en Google Calendar: [${codeFinal}] Shoot Day 1` }}
+            <span v-if="codeClash" class="pm-code-clash">
+              · {{ lang === 'en' ? `Also used by ${codeClash}` : `También lo usa ${codeClash}` }}
+            </span>
+          </small>
         </div>
         <div class="field">
           <label>{{ lang === 'en' ? 'Director' : 'Director/a' }}</label>
@@ -204,6 +225,27 @@ const form = reactive({
   tempUnit:     editingProject.value?.tempUnit     || globalStore.tempUnit  || 'C',
 })
 
+// ── Código para Google Calendar ──────────────────────────────────────────────
+// Mientras no lo toques, sigue la sugerencia (cambia al escribir cliente o nombre).
+// Si lo borras entero, vuelve a la sugerencia: nunca queda vacío.
+const codeTouched   = ref(!!editingProject.value?.code)
+const codeTyped     = ref(normProjectCode(editingProject.value?.code))
+const codeSuggested = computed(() => suggestProjectCode(form))
+const codeShown     = computed(() => (codeTouched.value ? codeTyped.value : codeSuggested.value))
+const codeFinal     = computed(() => (codeTouched.value && codeTyped.value) || codeSuggested.value)
+function onCodeInput(e) {
+  const norm = normProjectCode(e.target.value)
+  e.target.value = norm
+  codeTyped.value = norm
+  codeTouched.value = !!norm
+}
+// Aviso (no bloquea): otro calendario activo con el mismo código se confundiría en Google.
+const codeClash = computed(() => {
+  const other = projectsStore.projects.find(p =>
+    p.id !== props.editingId && p.status !== 'archived' && projectCode(p) === codeFinal.value)
+  return other ? ([other.client, other.name].filter(Boolean).join(' – ') || codeFinal.value) : ''
+})
+
 // ── Project color vs. stage colors ────────────────────────────────────────────
 // If the calendar's stages have their own colors, choosing a calendar color
 // would override them (every event falls back to the calendar color). Warn the
@@ -325,6 +367,7 @@ async function save() {
       status: form.status, color: form.color,
       ...cityUpdate,
     })
+    projectsStore.setProjectCode(props.editingId, codeFinal.value)
     projectsStore.setProjectWeekStart(props.editingId, form.weekStart)
     projectsStore.setProjectTempUnit(props.editingId, form.tempUnit)
     // If the user confirmed overriding per-stage colors, wipe them so every
@@ -335,6 +378,7 @@ async function save() {
   } else {
     projectsStore.createProject({
       ...form,
+      code: codeFinal.value,
       city: selectedCity.value,
     })
   }
@@ -358,6 +402,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style scoped>
+.pm-name-row { display: flex; gap: 10px; align-items: flex-end; }
+.pm-name-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pm-code-col { width: 74px; flex-shrink: 0; display: flex; flex-direction: column; }
+.pm-code { text-transform: uppercase; text-align: center; letter-spacing: .06em; font-weight: 700; }
+.pm-code-hint { display: block; margin-top: 4px; font-size: .7rem; color: var(--muted); }
+.pm-code-clash { color: var(--warning); }
 .pm-client-row { display: flex; align-items: center; gap: 6px; }
 .pm-client-row input[type="text"] { flex: 1; min-width: 0; }
 .pm-logo {
