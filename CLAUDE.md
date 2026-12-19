@@ -271,7 +271,7 @@ Ver carpeta `/docs/` para documentación detallada de cada flujo.
 
 - Los proyectos y templates se persisten en el **backend (MongoDB via Express)** mediante `useApi()`
 - El estado de UI y preferencias de sesión se mantienen en memoria (Pinia)
-- **Claves de localStorage** (preferencias locales): `ub_selected`, `ub_lang`, `ub_weekstart`, `ub_tempunit`, `ub_dateformat`
+- **Preferencias del usuario** (idioma, inicio de semana, temperatura, formato de fecha, calendarios visibles) viven en el servidor, en `schedulePrefs` del usuario. **localStorage** solo guarda la sesión (`ub_token`), la vista y el sidebar, y respaldos de cambios todavía no guardados (`ub_cal_unsaved_<id>`).
 - **Concurrencia entre usuarios (aviso de conflicto):** cada proyecto lleva un contador `rev` gestionado por el servidor. Cada guardado (`_putProject` en `projects.js`) envía `baseRev`; el backend (`dao.update`) solo aplica el cambio si `rev` sigue igual y lo incrementa atómicamente. Si otro usuario guardó primero, el servidor responde **409** con el documento vigente y el front (`_handleConflict`) pausa el autoguardado y ofrece al usuario recargar la versión más reciente o seguir con la suya sin guardar. Los guardados por proyecto están serializados (`_inFlight`) para no enviar un `baseRev` obsoleto. Esto reemplazó el antiguo "último que guarda pisa al otro" que causaba pérdida silenciosa de eventos en edición simultánea.
 
 ---
@@ -327,7 +327,7 @@ Por eso:
 ## 15. Convenciones de Desarrollo
 
 - **Sin TypeScript** — JS puro en todo el proyecto
-- **Sin test suite** actualmente
+- **Front sin pruebas automáticas.** El back tiene pruebas en `back/tests/*.verify.mjs` (se corren una por una con `node tests/<archivo>`; usan una base en memoria tomada de `Relations/back/node_modules`, nunca la real)
 - **Auto-import** de stores, composables y utils (configurado en `nuxt.config.js`)
 - **Componentes** sin prefijo de path (`pathPrefix: false`)
 - Nuevos componentes: ir a la carpeta semánticamente correcta, no crear todo en raíz
@@ -388,12 +388,12 @@ Por eso:
 
 ## 17. Entorno Local de Desarrollo
 
-Ambos proyectos están en el escritorio del Mac:
+Ambos proyectos están en `~/Documents/Code/unabase/Calendar/`:
 
 | Proyecto | Carpeta | Puerto | Comando |
 |----------|---------|--------|---------|
-| Front (Nuxt 3) | `/Users/jorge/Desktop/schedule-vx` | 3000 | `npm run dev` |
-| Back (Node/Express) | `/Users/jorge/Desktop/scheduleBack` | 4000 | `npm run dev` |
+| Front (Nuxt 3) | `~/Documents/Code/unabase/Calendar/front` | 3000 | `pnpm dev` |
+| Back (Node/Express) | `~/Documents/Code/unabase/Calendar/back` | 4000 | `pnpm dev` |
 
 ---
 
@@ -452,13 +452,16 @@ scheduleBack/
 
 - **Guardado y concurrencia:** todo PUT de proyecto pasa por `_putProject()` (nunca hagas un `useApi().put('/projects/:id')` suelto): ese método adjunta `baseRev`, adopta el `rev` que devuelve el servidor y maneja el 409. El PUT del backend maneja `rev`/`updatedAt`/`createdAt` (están en `PROTECTED`, el cliente no los dicta). El PATCH `/daily` **no** tiene guard de concurrencia todavía (menor riesgo; pendiente si se necesita).
 - El motor de dependencias (`useDependencyEngine.js`) hace un sort topológico; cualquier cambio en lógica de fechas debe respetar el orden de resolución.
-- `stores/projects.js` es el archivo más crítico (~480 líneas). Cambios deben ser quirúrgicos.
+- `stores/projects.js` es el archivo más crítico (~2.300 líneas). Cambios deben ser quirúrgicos.
 - La versión legacy en `calendario-produccion.html` tiene lógica de negocio útil como referencia, pero no se modifica.
 - El campo `dateMode: 'auto'` en eventos indica que la fecha es calculada por dependencia — no sobre-escribir manualmente esos valores sin pasar por el motor.
 - **Feriados:** la visibilidad visual y el impacto en cálculo de Business Days son independientes. No confundirlos al implementar.
 - **Versionado:** Draft no incrementa versión; Official Version sí. Cambios visuales (incluyendo cambio de idioma) no activan asterisco. Usar `setProjectLang()` en vez de `updateProject()` para cambiar idioma.
 - **Colores:** gris siempre reservado para feriados. No ofrecerlo como opción de proyecto.
-- **Logo:** se guarda como base64 en localStorage. Tamaño máximo aceptado: 512 KB. La validación se hace en `handleLogoUpload()` en `SettingsModal.vue` antes de llamar a `FileReader`.
+- **Logo de la organización:** se sube al servidor (`PUT /organizations/:id/logo`, `stores/settings.js`). Tamaño máximo aceptado: 512 KB, validado en `handleLogoUpload()` de `SettingsModal.vue`. El **logo del cliente** de cada calendario va en `clientLogo` del proyecto (achicado a 128 px, tope ~150 KB en el back).
+- **Eliminar un calendario es recuperable** (dic 2026): el back lo apaga (`isActive:false`, `deletedAt`, `deletedBy`) en vez de borrarlo, y todas las rutas por id lo ignoran. Soporte lo rescata volviendo `isActive` a `true`. Cualquier miembro puede eliminar.
+- **Fallas de acciones optimistas:** archivar, eliminar y las plantillas cambian la pantalla antes de que conteste el servidor; si falla, se muestra un aviso y se deshace (`_failNotice` en `projects.js`).
+- **Ventana de editar evento (`CalendarView.vue`):** las etapas y departamentos salen del calendario DUEÑO del evento (`evModalProject`), no del seleccionado — en la vista combinada son distintos.
 - **Color de eventos:** la barra usa SIEMPRE el color del calendario (color madre). Si una etapa tiene color propio distinto, se muestra como cuadradito chico al final de la barra (pantalla y PDF). Elegir el color del calendario ya no borra los colores de etapa.
 - **Key Dates:** se renderizan con el color del calendario oscurecido (`color-mix` en pantalla, `keyBg()` en el PDF) y texto blanco, con ★, tanto en la vista calendario (`CalendarMonth.vue`) como en el PDF (`print/[id].vue`).
 - **`setProjectLang()`** — acción en `projects.js` que guarda el idioma del proyecto sin activar `hasChanges`. Usar siempre este método para cambios de idioma, nunca `updateProject()` con `{ lang }`.
