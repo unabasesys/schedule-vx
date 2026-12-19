@@ -42,7 +42,7 @@ export const useAuthStore = defineStore('auth', {
     token: null,
     user: null,
     organization: null,
-    organizations: [],   // minimal list: [{ _id, name, imgUrl, isOwner, isCurrent }]
+    organizations: [],   // minimal list: [{ _id, name, imgUrl, isOwner, isCurrent, openApps }]
     pendingInvitations: [], // [{ orgId, orgName, token, invitedBy }]
     loading: false,
     error: null,
