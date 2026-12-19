@@ -1683,6 +1683,26 @@ export const useProjectsStore = defineStore('projects', {
       }
     },
 
+    // Eliminados de la organización activa (DeletedCalendarsModal). Lanza si falla: la
+    // ventana muestra el error y el botón de reintentar.
+    async fetchDeletedProjects() {
+      const list = await useApi().get('/projects/deleted')
+      return (list || []).map(d => ({ ...d, id: String(d.id) }))
+    },
+
+    // Recupera un calendario eliminado y lo pone de vuelta en la lista, visible y
+    // seleccionado si no está archivado. Pasa por migrateProjects como cualquier
+    // calendario que llega del servidor.
+    async restoreProject(id) {
+      const doc  = await useApi().patch(`/projects/${id}/restore`, {})
+      const proj = normalizeDoc(doc)
+      proj.hidden = false
+      migrateProjects([proj], [], useGlobalStore().lang)
+      this.projects = [...this.projects.filter(p => p.id !== proj.id), proj]
+      if (proj.status !== 'archived') this.selectedId = proj.id
+      return proj
+    },
+
     archiveProject(id) {
       const proj = this.projects.find(p => p.id === id)
       if (!proj) return

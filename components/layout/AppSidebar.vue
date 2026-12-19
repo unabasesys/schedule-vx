@@ -147,7 +147,15 @@
         @cycle-status="cycleStatus(proj.id)"
         @save-template="saveAsTemplate(proj.id)"
       />
+      <!-- Eliminar ya no borra: los eliminados se recuperan desde acá. Discreto, al pie
+           de Archivados, para no sumar otra pestaña al menú. -->
+      <button
+        v-if="globalStore.sidebarFilter === 'archived' && !globalStore.sidebarSearch"
+        class="sb-deleted-link"
+        @click="showDeleted = true"
+      >{{ globalStore.lang === 'en' ? 'Recently deleted' : 'Eliminados recientemente' }}</button>
     </div>
+    <DeletedCalendarsModal v-if="showDeleted" @close="showDeleted = false" @restored="onRestored" />
 
     <!-- Bottom actions -->
     <button class="sb-new-btn" @click="openNewProject">{{ globalStore.lang === 'en' ? '+ Calendar' : '+ Calendario' }}</button>
@@ -254,13 +262,18 @@ function archiveProject(id) {
   }
 }
 
+const showDeleted = ref(false)
+function onRestored(proj) {
+  if (proj?.status !== 'archived') globalStore.setSidebarFilter('active')
+}
+
 async function deleteProject(id) {
   const lang = globalStore.lang
   const ok = await useDialog().confirm({
     title:        lang === 'en' ? 'Delete calendar?'    : '¿Eliminar calendario?',
     body:         lang === 'en'
-      ? 'Are you sure you want to delete this calendar? Once deleted, it cannot be recovered.'
-      : '¿Estás seguro de que quieres eliminar este calendario? Una vez eliminado, no podrás recuperarlo.',
+      ? 'It will disappear from the list and its links will stop working. You can bring it back from Archived → Recently deleted.'
+      : 'Desaparecerá de la lista y sus links dejarán de funcionar. Puedes recuperarlo desde Archivados → Eliminados recientemente.',
     confirmLabel: lang === 'en' ? 'Delete'  : 'Eliminar',
     cancelLabel:  lang === 'en' ? 'Cancel'  : 'Cancelar',
   })
@@ -345,6 +358,14 @@ async function saveAsTemplate(id) {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
+
+.sb-deleted-link {
+  display: block; width: 100%; margin-top: 10px; padding: 6px 4px;
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  font-size: .7rem; color: var(--muted); text-align: center; text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sb-deleted-link:hover { color: var(--text); }
 
 .sb-filter-row {
   display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 2px;
