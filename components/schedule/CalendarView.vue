@@ -180,18 +180,18 @@
             ></span>
           </label>
           <select v-model="evModalStage" class="settings-select" style="width:100%">
-            <option v-for="s in project.stages?.filter(s => s.active !== false)" :key="s.key" :value="s.key">
+            <option v-for="s in evModalStages" :key="s.key" :value="s.key">
               {{ lang === 'en' ? (s.nameEN || s.name) : s.name }}
             </option>
           </select>
         </div>
 
         <!-- Departments -->
-        <div v-if="project.groups?.filter(g => g.active !== false).length" class="field field--spaced">
+        <div v-if="evModalGroupOptions.length" class="field field--spaced">
           <label>{{ lang === 'en' ? 'Departments' : 'Departamentos' }}</label>
           <div class="ev-modal-groups">
             <label
-              v-for="grp in project.groups.filter(g => g.active !== false)"
+              v-for="grp in evModalGroupOptions"
               :key="grp.id"
               class="ev-modal-group-opt"
             >
@@ -739,11 +739,36 @@ function stageForNewEvent(dateStr) {
   return best?.stage || fallback
 }
 
+// The calendar the modal is working on. Creating goes to the selected calendar; editing
+// uses the calendar the event BELONGS to — in the combined view that is often another
+// one, and taking its stages/departments from the selected calendar left the Stage
+// dropdown blank (or offering stages that don't exist in the event's calendar).
+const evModalProject = computed(() => {
+  if (evModalMode.value === 'create') return props.project
+  return projectsStore.projects.find(p => p.id === evModalProjId.value) || props.project
+})
+
+// Active stages, plus the event's current one even if it was deactivated, so the
+// dropdown never shows empty for an existing event.
+const evModalStages = computed(() => {
+  const all  = evModalProject.value.stages || []
+  const list = all.filter(s => s.active !== false)
+  const cur  = evModalStage.value
+  if (cur && !list.some(s => s.key === cur)) {
+    list.push(all.find(s => s.key === cur) || { key: cur, name: cur })
+  }
+  return list
+})
+
+const evModalGroupOptions = computed(() =>
+  (evModalProject.value.groups || []).filter(g => g.active !== false))
+
 // The colour the event will get in the calendar. Shown next to the Stage label so the
 // consequence of that dropdown is visible while choosing, not after saving.
 const evModalStageColor = computed(() => {
-  const stage = (props.project.stages || []).find(s => s.key === evModalStage.value)
-  return stage?.color || props.project.color || 'var(--accent)'
+  const proj  = evModalProject.value
+  const stage = (proj.stages || []).find(s => s.key === evModalStage.value)
+  return stage?.color || proj.color || 'var(--accent)'
 })   // color de la etapa (cuadradito en la barra); la barra usa el del calendario
 
 // ── Modal handlers ────────────────────────────────────────────────
