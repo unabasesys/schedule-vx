@@ -1699,7 +1699,12 @@ export const useProjectsStore = defineStore('projects', {
       proj.hidden = false
       migrateProjects([proj], [], useGlobalStore().lang)
       this.projects = [...this.projects.filter(p => p.id !== proj.id), proj]
-      if (proj.status !== 'archived') this.selectedId = proj.id
+      // Si tenía el ojo cerrado al eliminarlo, esa preferencia lo volvía a esconder
+      // al recargar. Recuperarlo es querer verlo.
+      this._saveCalendarVisibilityPref(proj.id, false)
+      // selectProject y no selectedId a secas: así salta al mes de sus eventos y
+      // revisa si hay una versión más nueva.
+      if (proj.status !== 'archived') this.selectProject(proj.id)
       return proj
     },
 
@@ -1765,7 +1770,10 @@ export const useProjectsStore = defineStore('projects', {
     // (no toca hasChanges ni rev): el servidor guarda solo el token y lo devuelve.
     async setFeed(id, active) {
       const proj = this.projects.find(p => p.id === id)
-      if (!proj || !isMongoId(id)) return null
+      if (!proj) return null
+      // Recién creado y todavía sin id del servidor: no hay a quién pedirle el link.
+      // Se lanza para que la ventana muestre el aviso en vez de no hacer nada.
+      if (!isMongoId(id)) throw Object.assign(new Error('El calendario todavía no se guardó'), { code: 'NOT_SAVED' })
       const res = await useApi().patch(`/projects/${id}/feed`, { active: !!active }, _orgHeader(proj))
       const live = this.projects.find(p => p.id === id)
       if (live) live.feedToken = res?.feedToken || null

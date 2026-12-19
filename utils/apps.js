@@ -135,3 +135,19 @@ export function appsWithState(org, userId = null) {
     return { ...a, state }
   })
 }
+
+
+// Leads es un MÓDULO de Relations: no existe sin él (las pantallas de Leads leen los
+// contactos, las empresas, las interacciones, las notas y los recordatorios, que son rutas
+// de Relations). La regla la impone el back —en la organización y en la persona—, y acá se
+// respeta al ARMAR la lista para que el dueño nunca choque contra el error: encender Leads
+// enciende Relations, y apagar Relations apaga Leads.
+//
+// Devuelve la lista final de llaves después de mover `key`.
+export function toggleAppKey(keys, key) {
+  const on = keys.includes(key)
+  let next = on ? keys.filter((k) => k !== key) : [...keys, key]
+  if (!on && key === 'leads' && !next.includes('relations')) next = [...next, 'relations']
+  if (on && key === 'relations') next = next.filter((k) => k !== 'leads')
+  return next
+}

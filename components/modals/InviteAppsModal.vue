@@ -72,11 +72,10 @@ const es = computed(() => (globalStore.lang || 'es') !== 'en')
 // Todas encendidas al abrir: el olvido no lo paga el invitado.
 const selected = ref([...props.available])
 
-const toggle = (key) => {
-  selected.value = selected.value.includes(key)
-    ? selected.value.filter(k => k !== key)
-    : [...selected.value, key]
-}
+// Leads y Relations se mueven juntas (`toggleAppKey`): invitar a alguien sólo a Leads es
+// invitarlo a una app que no puede abrir, porque sus pantallas leen los contactos y las
+// empresas de Relations. El back lo rechaza; acá se evita que el dueño llegue a ese error.
+const toggle = (key) => { selected.value = toggleAppKey(selected.value, key) }
 
 // ESC cierra ESTE modal, y Enter confirma si hay algo encendido.
 //

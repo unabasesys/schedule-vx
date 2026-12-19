@@ -91,6 +91,27 @@
   --amber-panel: #3a2a09;  --amber-line: #5a4413;
   --blue-panel:  #1a2430;  --blue-line:  #2b4258;
   --red-panel:   #3d1f2c;  --red-line:   #5a2b3c;
+  /* Violeta y slate: los pidió el menú por color (sep-2026). Leads es violeta y
+     Descartados es slate, y sin su par panel/line no se podían pintar como los
+     otros. Mismo salto de tono que el azul y el rojo de arriba. */
+  --purple-panel: #241b33;  --purple-line: #3b2c54;
+  --slate-panel:  #1d2322;  --slate-line:  #2e3735;
+
+  /* ── ETIQUETA DE COLOR PROPIO (Producto/Servicio) ───────────────────────────
+     El TONO lo elige el componente (`--tag-h`, un hash del nombre — ver
+     utils/serviceColors.js); acá vive lo único que depende del tema: cuánta
+     saturación y cuánta luz. Así el mismo "Branding" se ve pálido sobre oscuro y
+     profundo sobre claro sin dos tablas de color.
+
+     SE GUARDAN LOS INGREDIENTES, NO EL COLOR ARMADO. Tener acá un
+     `--tag-ink: hsl(var(--tag-h) …)` parece más limpio y NO funciona: una variable
+     que usa otra se resuelve en el elemento donde está DECLARADA —o sea `:root`—,
+     así que leía el `--tag-h` de la raíz (el de respaldo) y todas las etiquetas
+     salían del mismo color, sin importar lo que dijera cada una. El `hsl()` se arma
+     en la regla de `.tag`, que es donde `--tag-h` sí es el de esa etiqueta. */
+  --tag-ink-s: 65%;   --tag-ink-l: 72%;
+  --tag-panel-s: 40%; --tag-panel-l: 16%;
+  --tag-line-s: 35%;  --tag-line-l: 27%;
 
   /* Stage colors (heredados, otra feature) */
   --stage-bid: #7cb8ff;
@@ -244,6 +265,14 @@
   --amber-panel: #fdf2d8;  --amber-line: #ecd6a2;
   --blue-panel:  #e7effc;  --blue-line:  #c3d6f3;
   --red-panel:   #fce8ea;  --red-line:   #f2c7cb;
+  --purple-panel: #f0eafb;  --purple-line: #dccdf5;
+  --slate-panel:  #eef1ef;  --slate-line:  #d9e0dc;
+
+  /* La misma etiqueta en claro: la tinta se oscurece para leerse sobre blanco y el
+     panel se vuelve pálido. Mismo tono, otra profundidad. */
+  --tag-ink-s: 60%;   --tag-ink-l: 30%;
+  --tag-panel-s: 62%; --tag-panel-l: 94%;
+  --tag-line-s: 45%;  --tag-line-l: 84%;
 
   /* Etapas */
   --stage-bid: #1f56b4;

@@ -89,7 +89,16 @@ propósito; los repos son distintos y no hay import posible todavía — si toca
 uno, copia el otro en el mismo cambio):
 `public/css/colors.css` · `public/css/styles.css` · `utils/theme.js` ·
 `composables/useDialog.js` · `components/modals/DialogModal.vue` ·
-`AppBlockedModal.vue` · `InviteAppsModal.vue` · `PendingInvitationsModal.vue`
+`InviteAppsModal.vue` · `PendingInvitationsModal.vue`
+(se compara contra `prod/main` de Relations, no contra su `main` local, que va atrás).
+
+**`AppBlockedModal.vue` dejó de ser idéntico** (sep-2026): la versión de Relations
+ofrece "Entrar a otra organización" con `openApps` (que el back de Calendar no
+manda), usa `utils/roles` y navega a `/relations`. Copiarlo tal cual rompería
+Calendar; si se quiere esa salida acá, hay que adaptarlo.
+
+`toggleAppKey` (Leads arrastra a Relations) está copiado al final de `utils/apps.js`
+porque `InviteAppsModal` lo usa.
 
 **`utils/apps.js` y `AppSwitcher` NO se comparten** y no pueden: lo que acá es
 la app local, allá es externa (§8.9).
