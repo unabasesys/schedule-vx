@@ -134,7 +134,7 @@ function eventsFromTemplate(tmpl) {
     const newId = uid()
     idMap[te.id || uid()] = newId
     return {
-      id: newId, templateId: te.templateId, fromTemplateId: te.id,
+      id: newId, templateId: te.templateId,
       name: te.name, nameEN: te.nameEN || te.name,
       // Sin copiarlo, fixEvent pisaba en la primera carga los nombres que el template traía editados.
       nameCustomized: !!te.nameCustomized,
@@ -1381,7 +1381,7 @@ export const useProjectsStore = defineStore('projects', {
       const existing = this.templates.find(t => t.id === ipsId || t.uid === ipsId || t.source === 'unabase')
       if (!existing) {
         const master = MASTER_TEMPLATE.map((te, i) => ({
-          id: uid(), templateId: te.id, fromTemplateId: te.id,
+          id: uid(), templateId: te.id,
           name: te.name, nameEN: te.nameEN || te.name,
           stage: te.stage, active: true,
           date: '', dateMode: 'manual',
