@@ -243,18 +243,21 @@ organización: la bandeja deja de servir para las dos cosas
 - **`crew` → `lifecycleState: 'person'`, directo.** Sin consecuencia comercial: las
   métricas de Relations (score, contacto del día, newsletter, salud de empresas)
   exigen la etiqueta `clientes` desde el 31-ago-2026.
-- **Marcar `crew` a alguien que YA existe también lo clasifica** — `addBadge`
-  promueve a `person`. Sin esto la persona quedaba en las dos partes (en Crew y
+- **Marcar una etiqueta a alguien que YA existe también lo clasifica** — `addBadge`
+  promueve a `person`. Sin esto la persona quedaba en las dos partes (en su lista y
   todavía en Por revisar), y como las ~250 ya existen en la tabla, el toggle era su
   único camino: si no sacaba de la bandeja, la función no resolvía nada.
 - **Los dos caminos de deduplicación aplican la etiqueta.** Si el email ya existe
   (activo o borrado lógico), no se duplica la ficha pero sí se le agrega la
   etiqueta elegida. Antes se perdía en silencio, que es el caso más frecuente:
   tipeas a alguien que Relations ya capturó de Gmail.
-- **`clientes` → `lifecycleState: 'review'`, pero ya etiquetado.** Incorporar a
-  alguien a Clientes tiene una ceremonia en Relations —el motivo de alta,
-  obligatorio— y Calendar no tiene dónde pedirlo. Llega pre-clasificado: allá queda
-  un clic de confirmación en vez de una decisión desde cero.
+- **`clientes` → `lifecycleState: 'person'` también: directo a Priority** (decisión
+  de Jorge, sep-2026). Antes llegaba a "Por revisar" ya etiquetado, y eso obligaba a
+  decidir dos veces lo mismo en dos apps. El motivo de alta que Relations exige lo
+  estampa Calendar ("Marcada como cliente en Calendar", con quién y cuándo); si ya
+  había uno, no se pisa. Implica que esa persona entra desde ya a las métricas de
+  Relations que cuentan `clientes`. El cambio de estado queda anotado en
+  `lifecycleChangedAt/By`, igual que cuando clasifica Relations.
 - **Sin etiqueta → `review`**, el comportamiento de siempre.
 - **El alta al vuelo desde `DailyEventRow` nace `crew` sin preguntar.** Un
   participante de una jornada ES crew; un selector ahí interrumpiría justo el flujo
