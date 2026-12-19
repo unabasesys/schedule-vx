@@ -450,7 +450,7 @@ scheduleBack/
 
 ## 18. Puntos de Atención
 
-- **Guardado y concurrencia:** todo PUT de proyecto pasa por `_putProject()` (nunca hagas un `useApi().put('/projects/:id')` suelto): ese método adjunta `baseRev`, adopta el `rev` que devuelve el servidor y maneja el 409. El PUT del backend maneja `rev`/`updatedAt`/`createdAt` (están en `PROTECTED`, el cliente no los dicta). El PATCH `/daily` **no** tiene guard de concurrencia todavía (menor riesgo; pendiente si se necesita).
+- **Guardado y concurrencia:** todo PUT de proyecto pasa por `_putProject()` (nunca hagas un `useApi().put('/projects/:id')` suelto): ese método adjunta `baseRev`, adopta el `rev` que devuelve el servidor y maneja el 409. El PUT del backend maneja `rev`/`updatedAt`/`createdAt` (están en `PROTECTED`, el cliente no los dicta). El PATCH `/daily` usa el mismo control de `rev`/409 (sin tocar `updatedAt`, para no reordenar la lista).
 - El motor de dependencias (`useDependencyEngine.js`) hace un sort topológico; cualquier cambio en lógica de fechas debe respetar el orden de resolución.
 - `stores/projects.js` es el archivo más crítico (~2.300 líneas). Cambios deben ser quirúrgicos.
 - La versión legacy en `calendario-produccion.html` tiene lógica de negocio útil como referencia, pero no se modifica.
