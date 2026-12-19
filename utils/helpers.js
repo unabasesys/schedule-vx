@@ -440,3 +440,28 @@ export function eventNameFields(ev, val, lang) {
   if (!ev || isPlaceholderEventName(other) || other === ev[key] || other === eventDisplayName(ev, lang)) fields[otherKey] = val
   return fields
 }
+
+// ── Código del calendario (link combinado de Google Calendar) ──────────────────
+// Máx. 3 letras o números, en mayúsculas: marca cada evento en Google ("[W27] Shoot
+// Day 1"). GEMELO de `normCode` / `suggestCode` en back/helpers/ical.js: si cambia la
+// regla, cambia en los dos (el back usa la sugerencia cuando no hay código guardado).
+export function normProjectCode(s) {
+  return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3)
+}
+
+// Wendy's 2027 → W27 · Valspar → VAL. Inicial + año si hay un año 20xx en el cliente o
+// el nombre; si no, las tres primeras letras del cliente (o del nombre).
+export function suggestProjectCode(project = {}) {
+  const letters = String(project.client || project.name || '').normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const year = `${project.client || ''} ${project.name || ''}`.match(/\b20(\d{2})\b/)
+  if (!letters) return year ? 'C' + year[1] : 'CAL'
+  if (year) return letters[0] + year[1]
+  return letters.slice(0, 3)
+}
+
+// El código que de verdad se usa: el guardado o, si no hay, la sugerencia.
+export function projectCode(project = {}) {
+  return normProjectCode(project.code) || suggestProjectCode(project)
+}
