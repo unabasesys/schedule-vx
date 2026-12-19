@@ -92,10 +92,11 @@ uno, copia el otro en el mismo cambio):
 `InviteAppsModal.vue` · `PendingInvitationsModal.vue`
 (se compara contra `prod/main` de Relations, no contra su `main` local, que va atrás).
 
-**`AppBlockedModal.vue` dejó de ser idéntico** (sep-2026): la versión de Relations
-ofrece "Entrar a otra organización" con `openApps` (que el back de Calendar no
-manda), usa `utils/roles` y navega a `/relations`. Copiarlo tal cual rompería
-Calendar; si se quiere esa salida acá, hay que adaptarlo.
+**`AppBlockedModal.vue` es una ADAPTACIÓN, no copia** (dic-2026): misma salida que
+Relations ("Entrar a <otra organización>" donde la app sí abre, según `openApps` de
+`GET /users/me/organizations`; si eres dueño, pedirnos activarla; si no, pedírsela al
+dueño), pero sin navegar a `/relations` y con `esDuenoDe` en línea. Si cambia allá,
+trae el cambio a mano.
 
 `toggleAppKey` (Leads arrastra a Relations) está copiado al final de `utils/apps.js`
 porque `InviteAppsModal` lo usa.
