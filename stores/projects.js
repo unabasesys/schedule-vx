@@ -297,6 +297,18 @@ const _backupRead = (projId) => {
 // timer, which meant `await syncProjectNow()` could resolve without having written
 // anything. Queuing keeps the serialization AND makes awaiting mean something, which is
 // what the print pages rely on.
+// Archivar, eliminar y las plantillas cambian la pantalla al tiro y avisan al servidor
+// después. Si el servidor falla, antes solo quedaba una línea en la consola: el
+// calendario eliminado reaparecía al recargar, o la plantilla nunca existió, y nadie
+// se enteraba. Este aviso lo dice, y quien llama deshace el cambio en pantalla.
+// Un 404 no cuenta como falla: lo que se quería borrar ya no estaba.
+const _failNotice = (es, en) => {
+  try {
+    const isEn = useGlobalStore().lang === 'en'
+    useNuxtApp().$toast(isEn ? en : es, { type: 'error' })
+  } catch { /* toast unavailable */ }
+}
+
 const _queueWrite = (projId, fn) => {
   // .catch on the tail: one failed write must not poison the writes behind it.
   const run  = (_inFlight.get(projId) || Promise.resolve()).catch(() => {}).then(fn)
@@ -1641,6 +1653,7 @@ export const useProjectsStore = defineStore('projects', {
       _createRetries.delete(id)
       _edited.delete(id)   // nothing left to send for a calendar that no longer exists
       const proj = this.projects.find(p => p.id === id)   // its organization, for the DELETE below
+      const prevSelected = this.selectedId
       this.projects = this.projects.filter(p => p.id !== id)
       if (this.selectedId === id) {
         const remaining = this.projects
@@ -1655,13 +1668,25 @@ export const useProjectsStore = defineStore('projects', {
         // Con la organización DEL calendario, como el PUT y el archivar: con la de la
         // sesión (cambiada en otra pestaña) el back respondía 404 y el calendario
         // reaparecía al recargar.
-        useApi().delete(`/projects/${id}`, _orgHeader(proj)).catch(e => console.warn('delete project API failed:', e.message))
+        useApi().delete(`/projects/${id}`, _orgHeader(proj)).catch(e => {
+          console.warn('delete project API failed:', e.message)
+          if (e.status === 404 || !proj) return
+          // Vuelve a la lista: seguía existiendo en el servidor y reaparecería al recargar.
+          if (!this.projects.some(p => p.id === id)) this.projects.push(proj)
+          if (this.selectedId === null || this.selectedId === undefined) this.selectedId = prevSelected
+          this.save()
+          _failNotice(
+            'No se pudo eliminar el calendario. Revisa la conexión e inténtalo de nuevo.',
+            "Couldn't delete the calendar. Check your connection and try again.",
+          )
+        })
       }
     },
 
     archiveProject(id) {
       const proj = this.projects.find(p => p.id === id)
       if (!proj) return
+      const prevStatus = proj.status
       if (proj.status === 'archived') {
         proj.status = 'competing'
         proj.updatedAt = proj.editedAt = new Date().toISOString()
@@ -1700,7 +1725,19 @@ export const useProjectsStore = defineStore('projects', {
           const live = this.projects.find(p => p.id === id)
           if (live && Number.isInteger(res?.rev) && res.rev === before + 1) live.rev = res.rev
           if (res?.revAt) this._noteLastUpdate({ id, revAt: res.revAt, revBy: res.revBy })
-        }).catch(e => console.warn('archive API failed:', e.message))
+        }).catch(e => {
+          console.warn('archive API failed:', e.message)
+          if (e.status === 404) return
+          const live = this.projects.find(p => p.id === id)
+          // Solo si nadie lo movió después (p. ej. otro clic de archivar/restaurar).
+          if (live && live.status === (archived ? 'archived' : 'competing')) { live.status = prevStatus; this.save() }
+          _failNotice(
+            archived ? 'No se pudo archivar el calendario. Revisa la conexión e inténtalo de nuevo.'
+                     : 'No se pudo restaurar el calendario. Revisa la conexión e inténtalo de nuevo.',
+            archived ? "Couldn't archive the calendar. Check your connection and try again."
+                     : "Couldn't restore the calendar. Check your connection and try again.",
+          )
+        })
       }
     },
 
@@ -2095,7 +2132,15 @@ export const useProjectsStore = defineStore('projects', {
             const idx = this.templates.findIndex(t => t.id === localId)
             if (idx !== -1) Object.assign(this.templates[idx], normalized, { id: normalized.id })
           })
-          .catch(e => console.warn('saveAsTemplate API failed:', e.message))
+          .catch(e => {
+            console.warn('saveAsTemplate API failed:', e.message)
+            this.templates = this.templates.filter(t => t.id !== localId)
+            this.save()
+            _failNotice(
+              'No se pudo guardar la plantilla. Revisa la conexión e inténtalo de nuevo.',
+              "Couldn't save the template. Check your connection and try again.",
+            )
+          })
       }
 
       return tmpl
@@ -2110,7 +2155,16 @@ export const useProjectsStore = defineStore('projects', {
       const authStore = useAuthStore()
       if (authStore?.isLoggedIn && isMongoId(id)) {
         useApi().put(`/schedule-templates/${id}`, { active: tmpl.active })
-          .catch(e => console.warn('toggleTemplateActive API failed:', e.message))
+          .catch(e => {
+            console.warn('toggleTemplateActive API failed:', e.message)
+            if (e.status === 404) return
+            const live = this.templates.find(t => t.id === id)
+            if (live) { live.active = !live.active; this.save() }
+            _failNotice(
+              'No se pudo cambiar la plantilla. Revisa la conexión e inténtalo de nuevo.',
+              "Couldn't update the template. Check your connection and try again.",
+            )
+          })
       }
     },
 
@@ -2123,7 +2177,15 @@ export const useProjectsStore = defineStore('projects', {
       const authStore = useAuthStore()
       if (authStore?.isLoggedIn && isMongoId(id)) {
         useApi().delete(`/schedule-templates/${id}`)
-          .catch(e => console.warn('deleteTemplate API failed:', e.message))
+          .catch(e => {
+            console.warn('deleteTemplate API failed:', e.message)
+            if (e.status === 404) return
+            if (!this.templates.some(t => t.id === id)) { this.templates.push(tmpl); this.save() }
+            _failNotice(
+              'No se pudo eliminar la plantilla. Revisa la conexión e inténtalo de nuevo.',
+              "Couldn't delete the template. Check your connection and try again.",
+            )
+          })
       }
     },
 
