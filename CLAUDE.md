@@ -327,7 +327,7 @@ Por eso:
 ## 15. Convenciones de Desarrollo
 
 - **Sin TypeScript** — JS puro en todo el proyecto
-- **Front sin pruebas automáticas.** El back tiene pruebas en `back/tests/*.verify.mjs` (se corren una por una con `node tests/<archivo>`; usan una base en memoria tomada de `Relations/back/node_modules`, nunca la real)
+- **Pruebas:** `pnpm test` en cada repo. Front: `tests/*.verify.mjs` con node puro (fechas, días hábiles, dependencias, nombres bilingües). Back: `tests/*.verify.mjs` con una base en memoria tomada de `Relations/back/node_modules` (nunca la real). Si cambias lógica de fechas o nombres, agrega el caso a la prueba.
 - **Auto-import** de stores, composables y utils (configurado en `nuxt.config.js`)
 - **Componentes** sin prefijo de path (`pathPrefix: false`)
 - Nuevos componentes: ir a la carpeta semánticamente correcta, no crear todo en raíz
