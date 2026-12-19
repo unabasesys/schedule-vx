@@ -1741,6 +1741,17 @@ export const useProjectsStore = defineStore('projects', {
       }
     },
 
+    // Feed para suscribirse desde Google/Apple/Outlook. No es una edición del calendario
+    // (no toca hasChanges ni rev): el servidor guarda solo el token y lo devuelve.
+    async setFeed(id, active) {
+      const proj = this.projects.find(p => p.id === id)
+      if (!proj || !isMongoId(id)) return null
+      const res = await useApi().patch(`/projects/${id}/feed`, { active: !!active }, _orgHeader(proj))
+      const live = this.projects.find(p => p.id === id)
+      if (live) live.feedToken = res?.feedToken || null
+      return res?.feedToken || null
+    },
+
     toggleVisible(id) {
       const proj = this.projects.find(p => p.id === id)
       if (!proj) return
