@@ -100,6 +100,29 @@
         </div>
       </div>
 
+      <!-- ── Suscripción: Google / Apple / Outlook ── -->
+      <div class="share-section">
+        <div class="share-section-title">{{ L.feedTitle }}</div>
+
+        <label class="feed-toggle">
+          <input type="checkbox" :checked="!!project.feedToken" :disabled="feedBusy" @change="onFeedToggle" />
+          <span>{{ L.feedToggle }}</span>
+        </label>
+
+        <template v-if="project.feedToken">
+          <div class="feed-url-row">
+            <input class="field-input feed-url" :value="feedUrl" readonly @focus="$event.target.select()" />
+            <button class="seg-btn" @click="copyFeed">{{ copied ? L.copied : L.copy }}</button>
+          </div>
+          <div class="feed-actions">
+            <a class="seg-btn feed-link" :href="googleUrl" target="_blank" rel="noopener">Google Calendar</a>
+            <a class="seg-btn feed-link" :href="webcalUrl">Apple / Outlook</a>
+          </div>
+        </template>
+
+        <div class="share-section-note">{{ project.feedToken ? L.feedNoteOn : L.feedNoteOff }}</div>
+      </div>
+
       <!-- ── Daily Schedule PDF ── -->
       <div class="share-section">
         <div class="share-section-title">Daily Schedule</div>
@@ -164,6 +187,17 @@ const LABELS = {
     internal:             'Interno',
     audienceClientHint:   'Oculta los eventos internos (con candado)',
     audienceInternalHint: 'Incluye los eventos internos (con candado)',
+    feedTitle:   'Suscribirse en otra app',
+    feedToggle:  'Link de suscripción',
+    feedNoteOff: 'Ve este calendario en Google Calendar, Apple Calendar u Outlook, y se actualiza solo cuando lo editas aquí.',
+    feedNoteOn:  'Cualquiera con este link ve los eventos (no los internos ni las notas). Google tarda unas horas en reflejar los cambios.',
+    copy:        'Copiar',
+    copied:      'Copiado',
+    feedOffTitle: '¿Desactivar el link de suscripción?',
+    feedOffBody:  'Quienes se suscribieron dejarán de recibir cambios. Si lo vuelves a activar, el link será otro.',
+    feedOffOk:    'Desactivar',
+    cancel:       'Cancelar',
+    feedError:    'No se pudo cambiar el link de suscripción. Revisa la conexión e inténtalo de nuevo.',
   },
   en: {
     audience:             'For',
@@ -171,6 +205,17 @@ const LABELS = {
     internal:             'Internal',
     audienceClientHint:   'Hides internal (locked) events',
     audienceInternalHint: 'Includes internal (locked) events',
+    feedTitle:   'Subscribe in another app',
+    feedToggle:  'Subscription link',
+    feedNoteOff: 'See this calendar in Google Calendar, Apple Calendar or Outlook; it updates on its own when you edit it here.',
+    feedNoteOn:  'Anyone with this link can see the events (not internal ones or notes). Google takes a few hours to pick up changes.',
+    copy:        'Copy',
+    copied:      'Copied',
+    feedOffTitle: 'Turn off the subscription link?',
+    feedOffBody:  'People who subscribed will stop getting changes. If you turn it back on, the link will be different.',
+    feedOffOk:    'Turn off',
+    cancel:       'Cancel',
+    feedError:    "Couldn't change the subscription link. Check your connection and try again.",
   },
 }
 
@@ -199,6 +244,46 @@ watch(open, (val) => {
     dailyType.value = 'client'
   }
 })
+
+// ── Feed de suscripción ──────────────────────────────────────────────
+const config   = useRuntimeConfig()
+const feedBusy = ref(false)
+const copied   = ref(false)
+const feedUrl  = computed(() =>
+  props.project.feedToken ? `${config.public.apiUrl}/projects/feed/${props.project.feedToken}.ics` : '')
+// webcal:// es lo que abre la app de calendario del sistema (Apple, Outlook) en vez de
+// descargar un archivo; Google recibe esa misma dirección en `cid`.
+const webcalUrl = computed(() => feedUrl.value.replace(/^https?:\/\//, 'webcal://'))
+const googleUrl = computed(() =>
+  `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl.value)}`)
+
+async function onFeedToggle(e) {
+  const turnOn = e.target.checked
+  e.target.checked = !!props.project.feedToken   // la casilla la manda el servidor
+  if (!turnOn) {
+    const ok = await useDialog().confirm({
+      title: L.value.feedOffTitle, body: L.value.feedOffBody,
+      confirmLabel: L.value.feedOffOk, cancelLabel: L.value.cancel,
+    })
+    if (!ok) return
+  }
+  feedBusy.value = true
+  try {
+    await projectsStore.setFeed(props.project.id, turnOn)
+  } catch {
+    try { useNuxtApp().$toast(L.value.feedError, { type: 'error' }) } catch { /* toast unavailable */ }
+  } finally {
+    feedBusy.value = false
+  }
+}
+
+async function copyFeed() {
+  try {
+    await navigator.clipboard.writeText(feedUrl.value)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 1800)
+  } catch { /* sin permiso de portapapeles: el campo queda seleccionable a mano */ }
+}
 
 function toggleOpen() {
   open.value = !open.value
@@ -366,6 +451,17 @@ function onKeyDown(e) {
 }
 .seg-btn:hover { border-color: var(--text); color: var(--text); }
 .seg-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+/* ── Suscripción ── */
+.feed-toggle {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-size: .76rem; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.feed-toggle input { accent-color: var(--accent); }
+.feed-url-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.feed-url { min-width: 0; font-size: .68rem; }
+.feed-actions { display: flex; gap: 6px; }
+.feed-link { text-decoration: none; flex: 1; text-align: center; }
 
 /* ── Daily Schedule only ── */
 .daily-empty {
