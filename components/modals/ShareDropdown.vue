@@ -198,6 +198,7 @@ const LABELS = {
     feedOffOk:    'Desactivar',
     cancel:       'Cancelar',
     feedError:    'No se pudo cambiar el link de suscripción. Revisa la conexión e inténtalo de nuevo.',
+    feedNotSaved: 'El calendario se está guardando. Espera unos segundos e inténtalo de nuevo.',
   },
   en: {
     audience:             'For',
@@ -216,6 +217,7 @@ const LABELS = {
     feedOffOk:    'Turn off',
     cancel:       'Cancel',
     feedError:    "Couldn't change the subscription link. Check your connection and try again.",
+    feedNotSaved: "The calendar is still saving. Wait a few seconds and try again.",
   },
 }
 
@@ -250,7 +252,7 @@ const config   = useRuntimeConfig()
 const feedBusy = ref(false)
 const copied   = ref(false)
 const feedUrl  = computed(() =>
-  props.project.feedToken ? `${config.public.apiUrl}/projects/feed/${props.project.feedToken}.ics` : '')
+  props.project.feedToken ? `${String(config.public.apiUrl || '').replace(/\/+$/, '')}/projects/feed/${props.project.feedToken}.ics` : '')
 // webcal:// es lo que abre la app de calendario del sistema (Apple, Outlook) en vez de
 // descargar un archivo; Google recibe esa misma dirección en `cid`.
 const webcalUrl = computed(() => feedUrl.value.replace(/^https?:\/\//, 'webcal://'))
@@ -270,8 +272,9 @@ async function onFeedToggle(e) {
   feedBusy.value = true
   try {
     await projectsStore.setFeed(props.project.id, turnOn)
-  } catch {
-    try { useNuxtApp().$toast(L.value.feedError, { type: 'error' }) } catch { /* toast unavailable */ }
+  } catch (err) {
+    const msg = err?.code === 'NOT_SAVED' ? L.value.feedNotSaved : L.value.feedError
+    try { useNuxtApp().$toast(msg, { type: 'error' }) } catch { /* toast unavailable */ }
   } finally {
     feedBusy.value = false
   }

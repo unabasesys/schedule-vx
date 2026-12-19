@@ -89,7 +89,7 @@ const LABELS = {
   later:      { es: 'Ahora no',            en: 'Not now' },
   verifySent: {
     es: 'Listo, revisa tu correo. Abre el enlace y vuelve acá.',
-    en: 'Done — check your inbox. Open the link and come back.',
+    en: 'Done, check your inbox. Open the link and come back.',
   },
 }
 

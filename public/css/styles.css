@@ -41,8 +41,19 @@ h1, h2, h3, .syne {
 ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-track { background: transparent; }
+/* Una caja de texto corta las líneas sola: nunca necesita desplazarse de lado. Con la
+   barra a medida de arriba, el navegador igual pintaba una pista horizontal vacía al
+   pie de los textarea (brief, notas…). Jorge, 16-nov-2026. */
+textarea { overflow-x: hidden; }
 
-/* ── Buttons ── */
+/* ── Buttons ──
+   DOS ESTILOS DE BOTÓN VERDE EN TODA LA APP (Jorge, 19-sep-2026):
+   · `.btn-primary` — el "hard green": verde sólido, tinta clara. La acción principal
+     de una pantalla ("Nuevo Lead", "Agregar").
+   · `.btn-soft`    — el "green light": fondo verde tenue, borde y texto verdes. La
+     acción disponible en cada fila de una lista ("Registrar interacción" en las
+     columnas del Hoy), donde un sólido por fila sería un muro de verde.
+   Un botón nuevo elige uno de los dos; no se inventa un tercero por pantalla. */
 .btn-primary {
   padding: 10px 18px;
   background: var(--accent);
@@ -58,6 +69,52 @@ h1, h2, h3, .syne {
 }
 .btn-primary:hover { background: var(--accent-bright); transform: translateY(-1px); box-shadow: var(--accent-shadow); }
 .btn-primary:active { transform: translateY(0); }
+
+.btn-soft {
+  display: inline-flex; align-items: center; text-decoration: none;
+  flex-shrink: 0; white-space: nowrap; padding: 6px 12px; border-radius: 8px;
+  cursor: pointer; font-family: inherit; font-size: .7rem; font-weight: 700;
+  border: 1px solid var(--accent-line); background: var(--accent-soft);
+  color: var(--accent-bright); transition: all .12s;
+}
+.btn-soft:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* ── La marca de "sobre qué es" ──
+   UNA SOLA PASTILLA en toda la app para decir si algo es de una oportunidad o de la
+   relación con la persona (Jorge, 19-sep-2026: "debemos ser consistentes: morado
+   para oportunidades y verde agua para relación, como lo tienes en HOY"). La usan
+   Mis interacciones y Recordatorios pendientes en el Hoy, y el historial de la ficha
+   de contacto. El violeta significa Leads en toda la app; lo de la relación va en
+   neutro porque es justamente lo que NO pasa por ahí, y es lo más común. */
+.tag-sobre {
+  display: inline-block; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .62rem; font-weight: 700; letter-spacing: .01em; line-height: 1.5;
+  border-radius: 999px; padding: 1px 8px; vertical-align: middle;
+}
+.tag-oportunidad { color: var(--purple); background: var(--purple-panel); border: 1px solid var(--purple-line); }
+.tag-relacion    { color: var(--muted);  background: var(--surface-3);    border: 1px solid var(--border); font-weight: 600; }
+
+/* ── Los dos símbolos de la suite ──
+   UN SÍMBOLO POR FUNCIÓN, en toda la app (Jorge, 23-sep-2026: "vamos a usar este
+   símbolo para representar recordatorios en toda la aplicación, y este para las
+   oportunidades… para que visualmente vayamos relacionando esos íconos con las
+   funciones"). El recordatorio es el blanco ◎, en verde; la oportunidad es el embudo
+   —el mismo ícono de Leads en el menú—, en violeta.
+   Se dibujan con máscara y `currentColor`: un solo lugar para el trazo, y el color
+   lo pone la clase (o quien la contiene, con `.ico-hereda`). Uso: <i class="ico-fn
+   ico-recordatorio"></i>. La pastilla "Oportunidad · …" lleva el embudo sola. */
+.ico-fn {
+  display: inline-block; width: 1.05em; height: 1.05em; flex-shrink: 0; vertical-align: -0.16em;
+  background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+.ico-recordatorio { --ico: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'><circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='4.5'/></svg>"); color: var(--accent); }
+.ico-oportunidad  { --ico: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h18l-7 8v6l-4 2v-8L3 4z'/></svg>"); color: var(--purple); }
+.ico-fn.ico-hereda { color: inherit; }
+.tag-oportunidad::before {
+  content: ''; display: inline-block; width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.18em;
+  background: currentColor; --ico: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h18l-7 8v6l-4 2v-8L3 4z'/></svg>");
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
 
 .btn-ghost {
   padding: 9px 15px;
@@ -223,6 +280,10 @@ select option { background: var(--surface); color: var(--text); }
 }
 
 .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Un input no se achica de su ancho natural sin min-width: 0, y a 375 px las dos
+   columnas sacaban la de la derecha fuera del modal. En el teléfono va una sola. */
+.modal-grid > * { min-width: 0; }
+@media (max-width: 520px) { .modal-grid { grid-template-columns: 1fr; } }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 
 /* ── Stage badges ── */
