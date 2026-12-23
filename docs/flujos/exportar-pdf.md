@@ -94,6 +94,11 @@ Lo maqueta `pages/print/[id].vue` (y `print-daily/[id].vue` el diario):
   productor de agencia — se omite el que esté vacío.
 - **La grilla del mes**, una hoja por mes, con las barras de evento por etapa, la ★ de las
   fechas clave (sobrevive porque viaja como imagen), el día de hoy marcado, y los feriados.
+  Los eventos de cada semana se apilan **en el mismo orden que en pantalla**: por fecha de
+  inicio y, el mismo día, por el orden manual; un evento de un día y una barra de varios
+  días se ordenan juntos, y cada uno ocupa el primer hueco libre (antes las barras iban
+  siempre arriba). Las pastillas tienen alto fijo según sus líneas, medidas con el ancho
+  real de la celda, para que una barra pueda pasar justo debajo (`buildWeekData`).
 - **Pie**: "Calendar by unabase.com", "CONFIDENTIAL · FOR PRODUCTION USE ONLY", y `01 / 03`.
 
 El nombre del archivo lo arma `pages/print/[id].vue`:

@@ -133,28 +133,31 @@
                       <span v-if="day.isFirstOfMonth" class="month-tag">{{ day.monthAbbr }}</span>
                     </div>
 
-                    <!-- Lane spacer -->
-                    <div
-                      v-if="day.laneReserve > 0"
-                      :style="{ height: (day.laneReserve * 19) + 'px', flexShrink: '0' }"
-                    ></div>
-
-                    <!-- Point event pills (includes holidays, rendered last in gray) -->
+                    <!-- Pills at their computed tops (multi-day bars run through the gaps),
+                         then the room the bars take below them, then holidays in gray -->
                     <div
                       v-if="day.pointEvents.length"
-                      class="ev-stack"
+                      class="ev-stack ev-stack--placed"
                     >
-                      <div
-                        v-for="ev in day.pointEvents"
-                        :key="ev._id"
-                        class="pill"
-                        :style="pillStyle(ev)"
-                      >
-                        <span v-if="ev.keyDate" class="pill-star">★</span>
-                        <span class="pill-text" :class="{ 'pill-holiday': ev.type === 'holiday' }">{{ ev.label }}</span>
-                        <span v-if="ev.type !== 'holiday' && stageSq(ev.stage)" class="stage-sq" :style="{ background: stageSq(ev.stage) }"></span>
-                      </div>
+                      <template v-for="ev in day.pointEvents" :key="ev._id">
+                        <div
+                          v-if="ev.type === 'holiday' && day.laneReserve > 0 && ev === day.pointEvents.find(e => e.type === 'holiday')"
+                          :style="{ height: day.laneReserve + 'px', flexShrink: '0' }"
+                        ></div>
+                        <div
+                          class="pill"
+                          :style="{ ...pillStyle(ev), marginTop: ev._gap + 'px', ...(ev._h ? { height: ev._h + 'px', boxSizing: 'border-box', flexShrink: '0' } : {}) }"
+                        >
+                          <span v-if="ev.keyDate" class="pill-star">★</span>
+                          <span class="pill-text" :class="{ 'pill-holiday': ev.type === 'holiday' }" :style="ev._lines ? { WebkitLineClamp: ev._lines } : null">{{ ev.label }}</span>
+                          <span v-if="ev.type !== 'holiday' && stageSq(ev.stage)" class="stage-sq" :style="{ background: stageSq(ev.stage) }"></span>
+                        </div>
+                      </template>
                     </div>
+                    <div
+                      v-if="day.hiddenCount && day.laneReserve > 0 && !day.pointEvents.some(e => e.type === 'holiday')"
+                      :style="{ height: day.laneReserve + 'px', flexShrink: '0' }"
+                    ></div>
 
                     <!-- Events that didn't fit in the cell — printed as a count so the
                          PDF never claims a day is emptier than it is -->
@@ -591,7 +594,7 @@ const exportEvents = computed(() => {
         const clipped = from && seg.start < from
         result.push({
           kind: 'span', type, stage: ev.stage, start: clipped ? from : seg.start, end: seg.end, label,
-          _id: ev.id + '_s' + si, keyDate: !!ev.keyDate,
+          _id: ev.id + '_s' + si, keyDate: !!ev.keyDate, evStart: ev.date, order: ev.order ?? 0,
           _forceContLeft:  si > 0 || clipped,       // viene de segmento anterior (o de antes de "desde")
           _forceContRight: si < segs.length - 1,    // continúa en segmento siguiente
         })
@@ -600,10 +603,10 @@ const exportEvents = computed(() => {
       const end = calendarEnd(ev.date, dur)
       if (from && end < from) continue
       const clipped = from && ev.date < from
-      result.push({ kind: 'span', type, stage: ev.stage, start: clipped ? from : ev.date, end, label, _id: ev.id, keyDate: !!ev.keyDate, ...(clipped ? { _forceContLeft: true } : {}) })
+      result.push({ kind: 'span', type, stage: ev.stage, start: clipped ? from : ev.date, end, label, _id: ev.id, keyDate: !!ev.keyDate, evStart: ev.date, order: ev.order ?? 0, ...(clipped ? { _forceContLeft: true } : {}) })
     } else {
       if (from && ev.date < from) continue
-      result.push({ kind: 'point', type, stage: ev.stage, date: ev.date, label, _id: ev.id, keyDate: !!ev.keyDate, order: ev.order ?? 0 })
+      result.push({ kind: 'point', type, stage: ev.stage, date: ev.date, label, _id: ev.id, keyDate: !!ev.keyDate, evStart: ev.date, order: ev.order ?? 0 })
     }
   }
 
@@ -646,10 +649,36 @@ const projectMonths = computed(() => {
   return months
 })
 
-// Estimate how many lines a pill label will occupy (1–3)
-function estimatePillLines(label, keyDate = false) {
+// How many lines a pill label will occupy (1–3). Once the cells are on screen the
+// text is measured against the real pill width, word by word, the way the browser
+// wraps it: pills now have a fixed height (a span bar can sit right below one), so
+// a guess that comes up short would clip the label.
+let measureCtx = null
+function estimatePillLines(label, keyDate = false, hasSq = false) {
+  const text = label || ''
+  const cellW = pillTextW.value
+  if (cellW && typeof document !== 'undefined') {
+    measureCtx ||= document.createElement('canvas').getContext('2d')
+    if (measureCtx) {
+      measureCtx.font = "500 9.5px 'Inter', -apple-system, sans-serif"
+      // Star (8px + 3px gap) and stage square (6px + 3px gap) eat into the text width;
+      // 2px of slack for subpixel rounding.
+      const w = cellW - (keyDate ? 11 : 0) - (hasSq ? 9 : 0) - 2
+      let lines = 1, cur = 0
+      const space = measureCtx.measureText(' ').width
+      for (const word of text.split(/\s+/).filter(Boolean)) {
+        let ww = measureCtx.measureText(word).width
+        if (cur > 0 && cur + space + ww <= w) { cur += space + ww; continue }
+        if (cur > 0) { lines++; cur = 0 }
+        // A word longer than the line breaks (word-break: break-word).
+        while (ww > w) { lines++; ww -= w }
+        cur = ww
+      }
+      return Math.min(3, Math.max(1, lines))
+    }
+  }
   const charsPerLine = keyDate ? 20 : 23
-  return Math.min(3, Math.ceil((label || '').length / charsPerLine))
+  return Math.min(3, Math.max(1, Math.ceil(text.length / charsPerLine)))
 }
 
 // ── How much fits in a day cell ────────────────────────────────────────────────
@@ -668,6 +697,8 @@ const LANE_H      = 19      // span-bar lane pitch, mirrors spanBarStyle()
 // Keyed by how many week rows the month has: a 6-row month gets shorter cells than a
 // 5-row one, so one global number would over-fill half the pages of a long calendar.
 const cellAvailByWeeks = ref({})
+// Text width inside a pill (cell inner width minus the pill's 6px side padding).
+const pillTextW = ref(0)
 let   measurePasses = 0
 
 // px for the stack when nothing has been measured yet (the old 6-line estimate).
@@ -695,6 +726,8 @@ function measureCells() {
     const avail = inner - (num ? num.getBoundingClientRect().height : 15) - 2   // the two 1px flex gaps
     if (!(avail > 0)) return
     if (Math.abs((next[rows.length] ?? -1) - avail) > 0.5) { next[rows.length] = avail; changed = true }
+    const textW = cell.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0) - 12
+    if (textW > 0 && Math.abs(pillTextW.value - textW) > 0.5) { pillTextW.value = textW; changed = true }
   })
 
   // Cell height comes from the page layout, not from the contents, so this settles
@@ -747,29 +780,38 @@ function buildWeekData(weekDates, allEvents, currentMonth, weekCount = 5) {
     })
   }
 
-  // Greedy lane assignment
-  weekSpans.sort((a, b) => a.startCol - b.startCol || b.endCol - a.endCol)
-  const lanes = []
-  weekSpans.forEach(s => {
-    let laneIdx = 0
-    while (
-      lanes[laneIdx] &&
-      lanes[laneIdx].some(ex => !(s.endCol < ex.startCol || s.startCol > ex.endCol))
-    ) {
-      laneIdx++
+  // ── Vertical placement: same order as the calendar on screen ──
+  // The app stacks a week's events by start date and then by their manual order, a
+  // one-day event and a multi-day bar alike, and lets an event fill the first gap
+  // that fits. The print used to put every multi-day bar on top and the one-day
+  // events under them, so "Remote Callbacks" (one day) printed below "Talent
+  // Approval" (two days) even though it comes first on the 29th (Jorge, 23/12/2026).
+  // Bars are 17px + 2px gap (LANE_H); pills vary with their line count, so this
+  // places by height instead of by lane: each event goes at the lowest top where it
+  // overlaps nothing already placed in any of its days.
+  const weekPoints = []
+  weekDates.forEach((date, d) => {
+    const dateStr = ymd(date)
+    for (const ev of allEvents) {
+      if (ev.kind !== 'point' || ev.type === 'holiday' || ev.date !== dateStr) continue
+      const h = STACK_PAD_T + estimatePillLines(ev.label, ev.keyDate, !!stageSq(ev.stage)) * PILL_LINE_H + PILL_PAD_V
+      weekPoints.push({ ...ev, startCol: d, endCol: d, h })
     }
-    if (!lanes[laneIdx]) lanes[laneIdx] = []
-    lanes[laneIdx].push(s)
-    s.lane = laneIdx
   })
+  const items = [
+    ...weekSpans.map(sp => ({ ref: sp, start: sp.evStart || sp.start, order: sp.order ?? 0, from: sp.startCol, to: sp.endCol, h: LANE_H, len: sp.endCol - sp.startCol })),
+    ...weekPoints.map(pt => ({ ref: pt, start: pt.evStart || pt.date, order: pt.order ?? 0, from: pt.startCol, to: pt.endCol, h: pt.h, len: 0 })),
+  ].sort((x, y) => (x.start < y.start ? -1 : x.start > y.start ? 1 : 0) || x.order - y.order || y.len - x.len)
 
-  // Per-day: max lane depth
-  const dayLaneCount = new Array(7).fill(0)
-  weekSpans.forEach(s => {
-    for (let c = s.startCol; c <= s.endCol; c++) {
-      dayLaneCount[c] = Math.max(dayLaneCount[c], s.lane + 1)
-    }
-  })
+  const placed = Array.from({ length: 7 }, () => [])   // per day: [top, bottom) taken
+  for (const it of items) {
+    const cols = []
+    for (let c = it.from; c <= it.to; c++) cols.push(c)
+    const candidates = [0, ...cols.flatMap(c => placed[c].map(r => r[1]))].sort((x, y) => x - y)
+    const top = candidates.find(t => cols.every(c => placed[c].every(([pt, pb]) => t + it.h <= pt || t >= pb)))
+    it.ref.top = top
+    for (const c of cols) placed[c].push([top, top + it.h, it.ref.kind === 'span'])
+  }
 
   // Build day cell data
   const days = weekDates.map((date, d) => {
@@ -777,37 +819,24 @@ function buildWeekData(weekDates, allEvents, currentMonth, weekCount = 5) {
     const dayEvents    = allEvents.filter(ev => ev.kind === 'point' && ev.date === dateStr)
     const isHolidayDay = dayEvents.some(e => e.type === 'holiday')
 
-    const sorted = dayEvents
-      .filter(e => e.type !== 'holiday')
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    // Pills of this day, top to bottom. One that would end below the cell is not
+    // printed; it is counted in "+N", and room is kept for that line.
+    const avail = availFor(weekCount)
+    const pills = weekPoints.filter(pt => pt.startCol === d).sort((x, y) => x.top - y.top)
+    let fitted = pills.filter(pt => pt.top + pt.h <= avail)
+    if (fitted.length < pills.length) fitted = pills.filter(pt => pt.top + pt.h <= avail - MORE_H)
+    const hiddenCount = pills.length - fitted.length
 
-    // Space left for pills once the span-bar lanes have taken their reserve.
-    const fullBudget = availFor(weekCount) - dayLaneCount[d] * LANE_H
-
-    const fitInto = (budget) => {
-      let used = STACK_PAD_T
-      const out = []
-      for (const ev of sorted) {
-        const h = estimatePillLines(ev.label, ev.keyDate) * PILL_LINE_H + PILL_PAD_V
-              + (out.length ? STACK_GAP : 0)
-        if (used + h > budget) break
-        out.push(ev)
-        used += h
-      }
-      return out
-    }
-
-    // Events past the cell's budget used to be dropped with no trace, so a busy day
-    // printed as a quiet one. Count them and reserve room for the "+N" marker, the
-    // same way the calendar view does.
-    let fittedEvents = fitInto(fullBudget)
-    if (fittedEvents.length < sorted.length) fittedEvents = fitInto(fullBudget - MORE_H)
-    const hiddenCount = sorted.length - fittedEvents.length
-
-    const pointEvents = [
-      ...fittedEvents,
-      ...dayEvents.filter(e => e.type === 'holiday'),
-    ]
+    // In the cell the pills flow one after another: each one's margin is the gap
+    // down to its top (where a bar may run through), its height the computed one.
+    let cursor = 0
+    const placedPills = fitted.map(pt => {
+      const gap = pt.top + STACK_PAD_T - cursor
+      cursor = pt.top + pt.h
+      return { ...pt, _gap: Math.max(0, gap), _h: pt.h - STACK_PAD_T, _lines: Math.round((pt.h - STACK_PAD_T - PILL_PAD_V) / PILL_LINE_H) }
+    })
+    const holidays = dayEvents.filter(e => e.type === 'holiday')
+      .map((e, i) => ({ ...e, _gap: i === 0 && !placedPills.length ? STACK_PAD_T : STACK_GAP }))
 
     return {
       date:           date.getDate(),
@@ -818,9 +847,10 @@ function buildWeekData(weekDates, allEvents, currentMonth, weekCount = 5) {
       isFirstOfMonth: date.getDate() === 1,
       monthAbbr:      MONTH_ABBR.value[date.getMonth()],
       isHoliday:      isHolidayDay,
-      pointEvents,
+      pointEvents:    [...placedPills, ...holidays],
       hiddenCount,
-      laneReserve:    dayLaneCount[d],
+      // Room the bars take below the last pill, so "+N" and holidays don't sit under one.
+      laneReserve:    Math.max(0, Math.max(0, ...placed[d].filter(r => r[2]).map(r => r[1])) - cursor),
     }
   })
 
@@ -923,7 +953,7 @@ function pillStyle(ev) {
 function spanBarStyle(span) {
   const left  = (span.startCol / 7) * 100
   const width = ((span.endCol - span.startCol + 1) / 7) * 100
-  const top   = 24 + span.lane * 19
+  const top   = 24 + span.top
 
   if (span.keyDate) {
     return {
@@ -1286,6 +1316,8 @@ html, body {
   display: flex; flex-direction: column; gap: 1.5px;
   padding-top: 2px;
 }
+/* Tops come from the layout in buildWeekData (margin-top per pill). */
+.ev-stack--placed { gap: 0; padding-top: 0; }
 .pill {
   font-size: 9.5px; line-height: 1.3;
   padding: 2.5px 6px 3px; border-radius: 2.5px;
